@@ -1,0 +1,15 @@
+Proje klasöründe iki ayrı terminal kullan:
+
+Backend — Go, port 8080
+
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 api
+
+
+Frontend — port 5173
+
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 web
+
+Site: http://127.0.0.1:5173
+E-posta doğrulama testleri için ayrıca:
+
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 mail 
