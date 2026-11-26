@@ -1,3 +1,4 @@
+import { Symbol } from '../Symbol';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
@@ -82,7 +83,13 @@ export function Overview({ accountId }: { accountId: string }) {
           disabled={overview.isFetching}
           onClick={() => void overview.refetch()}
         >
-          {overview.isFetching ? 'Yenileniyor…' : '↻ Verileri yenile'}
+          {overview.isFetching ? (
+            'Yenileniyor…'
+          ) : (
+            <>
+              <Symbol name="refresh" /> Verileri yenile
+            </>
+          )}
         </button>
       </div>
       {overview.isError && (
@@ -97,7 +104,7 @@ export function Overview({ accountId }: { accountId: string }) {
               className="text-link"
               onClick={() => void overview.refetch()}
             >
-              Yeniden dene →
+              Yeniden dene <Symbol name="right" />
             </button>
           )}
         </div>
@@ -105,7 +112,7 @@ export function Overview({ accountId }: { accountId: string }) {
       {!data && overview.isPending && (
         <div className="overview-loading surface" role="status">
           <span className="overview-loading-mark" aria-hidden="true">
-            ▦
+            <Symbol name="grid" />
           </span>
           <h2>Genel bakış hazırlanıyor</h2>
           <p>Güncel kayıtlar yükleniyor…</p>
@@ -123,28 +130,28 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
       value: d.businesses.total,
       caption: `${number(d.businesses.active)} aktif iş ortaklığı`,
       href: '#admin/businesses',
-      icon: '▤',
+      icon: <Symbol name="document" />,
     },
     {
       label: 'Aktif avantaj',
       value: d.benefits.active,
       caption: `${number(d.benefits.total)} avantaj kaydı içinde`,
       href: '#admin/benefits?status=active',
-      icon: '◇',
+      icon: <Symbol name="tag" />,
     },
     {
       label: 'Aktif öğrenci',
       value: d.students.active,
       caption: `${number(d.students.total)} öğrenci hesabı içinde`,
       href: '#admin/students',
-      icon: '♙',
+      icon: <Symbol name="user" />,
     },
     {
       label: 'Onay bekleyen başvuru',
       value: d.students.pending_review,
       caption: `${number(d.students.review_ready)} başvurunun e-postası doğrulandı`,
       href: '#admin/students',
-      icon: '✓',
+      icon: <Symbol name="check" />,
     },
   ];
   const statuses = [
@@ -168,7 +175,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             <strong>{number(m.value)}</strong>
             <span className="overview-metric-caption">{m.caption}</span>
             <span className="overview-metric-arrow" aria-hidden="true">
-              ↗
+              <Symbol name="external" />
             </span>
           </a>
         ))}
@@ -181,12 +188,12 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               <h2>İlgi bekleyenler</h2>
             </div>
             <span className="overview-panel-symbol" aria-hidden="true">
-              ↗
+              <Symbol name="external" />
             </span>
           </div>
           <a className="overview-action" href="#admin/students">
             <span className="overview-action-icon" aria-hidden="true">
-              ✓
+              <Symbol name="check" />
             </span>
             <span>
               <strong>Öğrenci başvurularını incele</strong>
@@ -196,18 +203,22 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               </small>
             </span>
             <b>{number(d.students.pending_review)}</b>
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true">
+              <Symbol name="right" />
+            </span>
           </a>
           <a className="overview-action" href="#admin/benefits?status=draft">
             <span className="overview-action-icon" aria-hidden="true">
-              ◇
+              <Symbol name="tag" />
             </span>
             <span>
               <strong>Avantaj taslaklarını tamamla</strong>
               <small>Koşulları gözden geçir, yayına hazırla.</small>
             </span>
             <b>{number(d.benefits.draft)}</b>
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true">
+              <Symbol name="right" />
+            </span>
           </a>
           <a
             className="overview-action"
@@ -221,14 +232,16 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             }}
           >
             <span className="overview-action-icon" aria-hidden="true">
-              ◷
+              <Symbol name="clock" />
             </span>
             <span>
               <strong>Yaklaşan bitişleri kontrol et</strong>
               <small>Bugün dahil 7 gün içinde bitecek aktif avantajlar.</small>
             </span>
             <b>{number(d.benefits.ending_soon)}</b>
-            <span aria-hidden="true">↓</span>
+            <span aria-hidden="true">
+              <Symbol name="down" />
+            </span>
           </a>
           <p className="overview-footnote">
             {number(d.students.pending_email)} öğrenci hesabında e-posta
@@ -243,7 +256,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               <h2>Durum dağılımı</h2>
             </div>
             <a className="text-link" href="#admin/benefits">
-              Tümü →
+              Tümü <Symbol name="right" />
             </a>
           </div>
           {d.benefits.total === 0 ? (
@@ -299,7 +312,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
           </div>
         </dl>
         <a className="text-link" href="#admin/partners">
-          İş ortaklıklarına git →
+          İş ortaklıklarına git <Symbol name="right" />
         </a>
       </section>
       <div className="overview-columns overview-bottom">
@@ -322,7 +335,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               {d.expiring_benefits.map((b) => (
                 <li key={b.id}>
                   <span className="overview-list-icon" aria-hidden="true">
-                    ◇
+                    <Symbol name="tag" />
                   </span>
                   <div>
                     <strong>{b.title}</strong>
@@ -348,7 +361,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             className="text-link overview-list-footer"
             href="#admin/benefits?status=active"
           >
-            Aktif avantajları yönet →
+            Aktif avantajları yönet <Symbol name="right" />
           </a>
         </section>
         <section className="overview-panel surface">
@@ -358,7 +371,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               <h2>Yönetimden güncellemeler</h2>
             </div>
             <span className="overview-panel-symbol" aria-hidden="true">
-              ≡
+              <Symbol name="menu" />
             </span>
           </div>
           {d.recent_activity.length ? (

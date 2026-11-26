@@ -1,4 +1,5 @@
 @charset "UTF-8";
+@import url("./assets/fonts/fonts.css");
 /* KoçBenefits — framework veya harici yazı tipi gerektirmeyen yerel prototip. */
 :root {
   --red:#c82b3c;
@@ -12,7 +13,7 @@
   --radius:17px;
   --sidebar:244px;
   --shadow:0 12px 35px #252a3608;
-  --font:'Segoe UI',Arial,sans-serif
+  --font:'Inter',Arial,sans-serif
 }
 
 * {
@@ -413,7 +414,7 @@ input:focus-visible {
   height:36px;
   color:var(--red);
   font-size:19px;
-  font-family:Georgia,serif;
+  font-family:'Lora',serif;
   border:1px solid #e7cece;
   border-radius:3px 3px 12px 12px;
   flex-shrink:0
@@ -660,7 +661,7 @@ input:focus-visible {
 }
 
 .hero h2 em {
-  font-family:Georgia,'Times New Roman',serif;
+  font-family:'Lora',serif;
   font-weight:400;
   color:var(--red);
   font-size:1.11em
@@ -799,7 +800,7 @@ input:focus-visible {
 
 .hero-art .sparkle {
   position:absolute;
-  font-family:Georgia,serif;
+  font-family:'Lora',serif;
   line-height:1;
   color:#b65a4e;
   font-size:50px;
@@ -1354,7 +1355,7 @@ input:focus-visible {
   background:white;
   color:var(--red);
   font-size:25px;
-  font-family:Georgia,serif
+  font-family:'Lora',serif
 }
 
 .detail-business-row h1 {
@@ -1859,7 +1860,7 @@ input:focus-visible {
 }
 
 .auth-story h1 em {
-  font-family:Georgia,serif;
+  font-family:'Lora',serif;
   font-weight:400;
   color:var(--red)
 }

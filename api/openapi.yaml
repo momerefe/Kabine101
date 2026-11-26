@@ -3073,7 +3073,17 @@
         - platform_name
         - support_contact
         - show_featured
+        - announcement_text
+        - support_message
       properties:
+        announcement_text:
+          type: string
+          maxLength: 500
+          description: Plain text on student overview; empty hides it. Omitted on write preserves current value.
+        support_message:
+          type: string
+          maxLength: 500
+          description: Plain text on student help page; empty hides it. Omitted on write preserves current value.
         platform_name:
           type: string
         support_contact:
@@ -3136,8 +3146,18 @@
         - platform_name
         - support_contact
         - show_featured
+        - announcement_text
+        - support_message
         - revision
       properties:
+        announcement_text:
+          type: string
+          maxLength: 500
+          description: Plain text on student overview; empty hides it. Omitted on write preserves current value.
+        support_message:
+          type: string
+          maxLength: 500
+          description: Plain text on student help page; empty hides it. Omitted on write preserves current value.
         platform_name:
           type: string
           minLength: 1
@@ -3159,6 +3179,14 @@
         - show_featured
         - revision
       properties:
+        announcement_text:
+          type: string
+          maxLength: 500
+          description: Plain text on student overview; empty hides it. Omitted on write preserves current value.
+        support_message:
+          type: string
+          maxLength: 500
+          description: Plain text on student help page; empty hides it. Omitted on write preserves current value.
         platform_name:
           type: string
           minLength: 1

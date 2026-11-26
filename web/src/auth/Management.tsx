@@ -1,4 +1,6 @@
-﻿import {
+import { Symbol } from '../Symbol';
+import { ThemeToggle } from '../ThemeToggle';
+import {
   useEffect,
   useRef,
   useState,
@@ -23,15 +25,15 @@ type Business = components['schemas']['Business'];
 type Benefit = components['schemas']['Benefit'];
 type Session = components['schemas']['SessionResponse'];
 const nav = [
-  ['overview', 'Yönetici Genel Bakış', '▦'],
-  ['partners', 'İş Ortaklığı Takibi', '♧'],
-  ['benefits', 'Sponsorluk Yönetimi', '◇'],
-  ['students', 'Öğrenci Doğrulama', '✓'],
-  ['usage', 'Kullanım Kayıtları', '▣'],
-  ['analytics', 'Analitik', '▥'],
-  ['users', 'Kullanıcı ve Rol Yönetimi', '♙'],
-  ['audit', 'İşlem Günlüğü', '≡'],
-  ['settings', 'Platform Ayarları', '⚙'],
+  ['overview', 'Yönetici Genel Bakış'],
+  ['partners', 'İş Ortaklığı Takibi'],
+  ['benefits', 'Sponsorluk Yönetimi'],
+  ['students', 'Öğrenci Doğrulama'],
+  ['usage', 'Kullanım Kayıtları'],
+  ['analytics', 'Analitik'],
+  ['users', 'Kullanıcı ve Rol Yönetimi'],
+  ['audit', 'İşlem Günlüğü'],
+  ['settings', 'Platform Ayarları'],
 ];
 const sponsorshipViews = [
   ['benefits', 'Tüm avantajlar'],
@@ -192,7 +194,10 @@ export function Management({
       >
         <a className="brand" href="#admin/overview">
           <span className="brand-mark">
-            k<span>✦</span>
+            k
+            <span>
+              <Symbol name="star" />
+            </span>
           </span>
           <span>{settings.data?.settings.platform_name || 'KoçBenefits'}</span>
         </a>
@@ -204,7 +209,7 @@ export function Management({
             aria-pressed={pinned}
             onClick={() => setPinned(!pinned)}
           >
-            ⌖
+            <Symbol name="pin" />
           </button>
         </div>
         <nav id="desktop-nav">
@@ -230,7 +235,9 @@ export function Management({
         </button>
         <div className="sidebar-bottom">
           <a className="nav-link" href="#account" aria-label="Hesabım">
-            <b className="icon">♙</b>
+            <b className="icon">
+              <Symbol name="user" />
+            </b>
             <span>Hesabım</span>
           </a>
         </div>
@@ -250,10 +257,11 @@ export function Management({
             aria-controls="desktop-nav"
             onClick={() => (open ? close() : setOpen(true))}
           >
-            ☰ Menü
+            <Symbol name="menu" /> Menü
           </button>
           <span className="management-breadcrumb">Yönetim / {pageTitle}</span>
           <div className="management-account">
+            <ThemeToggle />
             {session.user?.name} {logout}
           </div>
         </header>
@@ -334,7 +342,7 @@ export function Management({
                   : 'Bu bölüm 3E yönetim bütünlüğü tesliminde gerçek verilerle tamamlanacak.'}
               </p>
               <a className="text-link" href="#admin/businesses">
-                İşletmelere dön →
+                İşletmelere dön <Symbol name="right" />
               </a>
             </section>
           )}
@@ -681,7 +689,7 @@ function Records({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Öğrenci detay sayfasını aç ↗
+                Öğrenci detay sayfasını aç <Symbol name="external" />
               </a>
             )}
           <dl className="account-details">

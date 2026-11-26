@@ -933,12 +933,17 @@ type OverviewStudents struct {
 
 // PlatformSettings defines model for PlatformSettings.
 type PlatformSettings struct {
-	PlatformName string `json:"platform_name"`
-	Revision     int    `json:"revision"`
-	ShowFeatured bool   `json:"show_featured"`
+	// AnnouncementText Plain text on student overview; empty hides it. Omitted on write preserves current value.
+	AnnouncementText string `json:"announcement_text"`
+	PlatformName     string `json:"platform_name"`
+	Revision         int    `json:"revision"`
+	ShowFeatured     bool   `json:"show_featured"`
 
 	// SupportContact Empty or email, HTTPS URL, simple phone.
 	SupportContact string `json:"support_contact"`
+
+	// SupportMessage Plain text on student help page; empty hides it. Omitted on write preserves current value.
+	SupportMessage string `json:"support_message"`
 }
 
 // PlatformSettingsResponse defines model for PlatformSettingsResponse.
@@ -949,12 +954,17 @@ type PlatformSettingsResponse struct {
 
 // PlatformSettingsWrite defines model for PlatformSettingsWrite.
 type PlatformSettingsWrite struct {
-	PlatformName string `json:"platform_name"`
-	Revision     int    `json:"revision"`
-	ShowFeatured bool   `json:"show_featured"`
+	// AnnouncementText Plain text on student overview; empty hides it. Omitted on write preserves current value.
+	AnnouncementText *string `json:"announcement_text,omitempty"`
+	PlatformName     string  `json:"platform_name"`
+	Revision         int     `json:"revision"`
+	ShowFeatured     bool    `json:"show_featured"`
 
 	// SupportContact Empty or email, HTTPS URL, simple phone.
 	SupportContact string `json:"support_contact"`
+
+	// SupportMessage Plain text on student help page; empty hides it. Omitted on write preserves current value.
+	SupportMessage *string `json:"support_message,omitempty"`
 }
 
 // PublishBenefitRequest defines model for PublishBenefitRequest.
@@ -1067,9 +1077,14 @@ type StudentRedemptionMethod string
 
 // StudentSettings defines model for StudentSettings.
 type StudentSettings struct {
-	PlatformName   string `json:"platform_name"`
-	ShowFeatured   bool   `json:"show_featured"`
-	SupportContact string `json:"support_contact"`
+	// AnnouncementText Plain text on student overview; empty hides it. Omitted on write preserves current value.
+	AnnouncementText string `json:"announcement_text"`
+	PlatformName     string `json:"platform_name"`
+	ShowFeatured     bool   `json:"show_featured"`
+	SupportContact   string `json:"support_contact"`
+
+	// SupportMessage Plain text on student help page; empty hides it. Omitted on write preserves current value.
+	SupportMessage string `json:"support_message"`
 }
 
 // SuspendBenefitRequest defines model for SuspendBenefitRequest.

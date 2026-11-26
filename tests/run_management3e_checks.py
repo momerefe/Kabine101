@@ -84,7 +84,7 @@ def main():
         def fill(selector, value):
             present(selector)
             dev.evaluate(f'''(()=>{{const e=document.querySelector({json.dumps(selector)});
-              const proto=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+              const proto=e.tagName==='SELECT'?HTMLSelectElement.prototype:e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
               Object.getOwnPropertyDescriptor(proto,'value').set.call(e,{json.dumps(value)});
               e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{{bubbles:true}}));}})()''')
 
@@ -140,10 +140,17 @@ def main():
         assert dev.evaluate("document.querySelector('input[aria-describedby=domain-help]').readOnly"), 'domain must be read-only'
         fill('input[name=platform_name]', 'Synthetic browser platform')
         fill('input[name=support_contact]', 'browser-support@example.test')
+        announcement = 'Yeni dönem duyurusu\n<em>Bu metin HTML olarak çalışmamalı.</em>'
+        support_message = 'Sorun bildiriminde işletme adını paylaş.'
+        fill('textarea[name=announcement_text]', announcement)
+        fill('textarea[name=support_message]', support_message)
+        assert dev.evaluate("document.querySelector('.settings-preview p').textContent") == announcement
+        assert not dev.evaluate("!!document.querySelector('.settings-preview em')"), 'preview interpreted HTML'
         dev.evaluate("document.querySelector('input[name=show_featured]').click()")
         click('Ayarları kaydet')
         text('Platform ayarları kaydedildi.')
         saved = api('/api/admin/settings')['body']['settings']
+        assert saved['announcement_text'] == announcement and saved['support_message'] == support_message
         assert saved['platform_name'] == 'Synthetic browser platform' and saved['show_featured'] is False
         assert requests('/api/admin/settings', 'PUT', 200), 'settings form did not save to API'
         layout('settings')
@@ -194,6 +201,14 @@ def main():
         assert api('/api/student/settings')['body']['show_featured'] is False
         dev.evaluate("location.hash='overview'")
         text('Ne keşfetmek istersin?')
+        present('.student-announcement')
+        assert dev.evaluate("document.querySelector('.student-announcement p').textContent") == announcement
+        assert not dev.evaluate("!!document.querySelector('.student-announcement em')"), 'announcement interpreted HTML'
+        layout('student-announcement')
+        dev.evaluate("location.hash='help'")
+        present('.student-support-message')
+        assert dev.evaluate("document.querySelector('.student-support-message').textContent") == support_message
+        layout('student-support')
         assert not dev.evaluate("document.body.innerText.includes('Bir göz at, sevebilirsin.')"), 'disabled featured recommendations remained visible'
         dev.evaluate("location.hash='discover'")
         selector = '.benefit-card:has(a[href="#benefit/' + benefit + '"]) .favorite-toggle'

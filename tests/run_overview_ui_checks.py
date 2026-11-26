@@ -47,6 +47,7 @@ def main():
     script = 'window.__overviewFixture='+json.dumps(data, ensure_ascii=False)+';window.__sessionFixture='+json.dumps(session, ensure_ascii=False)+r""";
     window.__overviewMode=sessionStorage.getItem('overview-test-mode')||'full';
     window.__overviewCalls=[];
+    window.__settings={platform_name:'KoçBenefits',support_contact:'',show_featured:true,revision:1,announcement_text:'',support_message:''};
     const originalFetch=window.fetch.bind(window);
     window.fetch=async(input,init)=>{
       const url=new URL(input instanceof Request?input.url:String(input),location.href);
@@ -72,7 +73,15 @@ def main():
       if(url.pathname==='/api/admin/businesses')return response({businesses:[],truncated:false});
       if(url.pathname==='/api/admin/benefits')return response({benefits:[],truncated:false});
       if(url.pathname==='/api/admin/accounts')return response({accounts:[],truncated:false});
-      if(url.pathname==='/api/admin/settings')return response({settings:{platform_name:'KoçBenefits',support_contact:'',show_featured:true,revision:1},school_domain:'ogrenci.example'});
+      if(url.pathname==='/api/admin/settings'){
+        const method=init?.method||(input instanceof Request?input.method:'GET');
+        if(method==='PUT'){
+          const body=input instanceof Request?await input.clone().json():JSON.parse(init.body);
+          if(window.__settings.revision!==body.revision)return response({message:'Ayarlar değişti'},409);
+          window.__settings={...body,revision:body.revision+1};
+        }
+        return response({settings:window.__settings,school_domain:'ogrenci.example'});
+      }
       // Fail closed: never pass account/API operations to the development backend.
       return response({code:'unexpected_test_request'},500);
     };
@@ -157,6 +166,36 @@ def main():
         assert not dev.evaluate("!!document.querySelector('.overview-metrics')")
         for w,h in [(320,740),(1440,1000)]: layout('initial-error',w,h)
         dev.evaluate("window.__overviewMode='full'");click('.overview-warning button');present('.overview-metrics')
+        dev.evaluate("location.hash='admin/settings'");present('textarea[name=announcement_text]')
+        def fill_setting(name,value):
+            dev.evaluate(f'''(()=>{{const e=document.querySelector('[name="{name}"]');
+              const proto=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+              Object.getOwnPropertyDescriptor(proto,'value').set.call(e,{json.dumps(value)});
+              e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()''')
+        announcement='Yeni dönem duyurusu\n<em>Yalnızca düz metin</em>'
+        fill_setting('announcement_text',announcement)
+        fill_setting('support_message','Sorunu işletme adıyla birlikte paylaş.')
+        assert dev.evaluate("document.querySelector('.settings-preview p').textContent")==announcement
+        assert not dev.evaluate("!!document.querySelector('.settings-preview em')"),'preview interpreted HTML'
+        click('.platform-settings button[type=submit]');text('Platform ayarları kaydedildi.')
+        assert dev.evaluate('window.__settings.announcement_text')==announcement
+        for w,h in [(320,740),(390,844),(768,1024),(1440,1000)]:layout('settings',w,h)
+        click('.theme-toggle')
+        assert dev.evaluate("document.documentElement.dataset.theme==='dark'"),'admin theme not changed'
+        for w,h in [(320,740),(390,844),(1440,1000)]:layout('dark-settings',w,h)
+        for selector in ['.settings-preview','.settings-actions']:
+            dev.evaluate(f'document.querySelector({json.dumps(selector)}).scrollIntoView()')
+            shot('settings-'+selector[1:])
+        fill_setting('announcement_text','')
+        click('.platform-settings button[type=submit]')
+        wait(lambda:dev.evaluate("window.__settings.announcement_text===''") ,'clear saved announcement')
+        fill_setting('support_message','Korunacak yerel metin')
+        dev.evaluate('window.__settings.revision+=1')
+        click('.platform-settings button[type=submit]');text('Girdiğin bilgiler korundu')
+        assert dev.evaluate("document.querySelector('[name=support_message]').value")=='Korunacak yerel metin'
+        dev.evaluate("location.hash='admin/overview'");present('.overview-metrics')
+        wait(lambda:dev.evaluate("!document.querySelector('.overview-intro button')?.disabled"),'overview refresh completed after settings')
+        for w,h in [(320,740),(390,844),(1440,1000)]:layout('dark-overview',w,h)
         refresh('forbidden')
         wait(lambda:not dev.evaluate("!!document.querySelector('.overview-metrics')"),'privileged data retained on permission loss')
         for w,h in [(320,740),(1440,1000)]: layout('permission-loss',w,h)

@@ -316,12 +316,12 @@ func (s *Service) loginAccount(w http.ResponseWriter, r *http.Request, a databas
 		return
 	}
 	s.limiter.resetEmail(scope, identity)
-	if a.Status != "active" || a.EligibilityStatus != "approved" {
-		fail(w, 403, "pending_approval", "Hesabınız yönetici onayı bekliyor.")
-		return
-	}
 	if !a.Username.Valid && !a.EmailVerifiedAt.Valid {
 		fail(w, 403, "email_unverified", "Önce e-posta adresinizi doğrulayın.")
+		return
+	}
+	if a.Status != "active" || a.EligibilityStatus != "approved" {
+		fail(w, 403, "pending_approval", "Hesabınız yönetici onayı bekliyor.")
 		return
 	}
 	raw, hash, err := newToken()

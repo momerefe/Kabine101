@@ -58,14 +58,14 @@ func TestManagement3EAuthorizationAndSettingsContract(t *testing.T) {
 	d := insightJSON(t, r)
 	insightKeys(t, d, "settings", "school_domain")
 	s := d["settings"].(map[string]any)
-	insightKeys(t, s, "platform_name", "support_contact", "show_featured", "revision")
+	insightKeys(t, s, "platform_name", "support_contact", "show_featured", "revision", "announcement_text", "support_message")
 	if d["school_domain"] != "ogrenci.example" || s["revision"] != float64(1) {
 		t.Fatalf("unexpected initial settings: %s", r.Body)
 	}
-	body := map[string]any{"platform_name": "Synthetic platform", "support_contact": "support@example.test", "show_featured": false, "revision": 1}
+	body := map[string]any{"platform_name": "Synthetic platform", "support_contact": "support@example.test", "show_featured": false, "revision": 1, "announcement_text": "Yeni dönem avantajlarını inceleyin.", "support_message": "İşletme adını iletin."}
 	admin.request("PUT", "/api/admin/settings", body, "", h.origin).want(t, 403)
 	admin.request("PUT", "/api/admin/settings", body, admin.csrf, "https://foreign.example").want(t, 403)
-	for _, change := range []map[string]any{{"platform_name": " "}, {"platform_name": strings.Repeat("x", 81)}, {"support_contact": "javascript:alert(1)"}, {"revision": 0}, {"school_domain": "attacker.test"}} {
+	for _, change := range []map[string]any{{"platform_name": " "}, {"platform_name": strings.Repeat("x", 81)}, {"support_contact": "javascript:alert(1)"}, {"revision": 0}, {"school_domain": "attacker.test"}, {"announcement_text": strings.Repeat("ğ", 501)}, {"support_message": strings.Repeat("ş", 501)}, {"announcement_text": "bad\x00text"}} {
 		bad := map[string]any{}
 		for key, value := range body {
 			bad[key] = value
@@ -81,6 +81,11 @@ func TestManagement3EAuthorizationAndSettingsContract(t *testing.T) {
 	}
 	admin.send("PUT", "/api/admin/settings", body).want(t, 409)
 	studentSettings := insightJSON(t, student.send("GET", "/api/student/settings", nil).want(t, 200))
+	for _, key := range []string{"announcement_text", "support_message"} {
+		if studentSettings[key] != body[key] {
+			t.Fatalf("student message not saved: %s", key)
+		}
+	}
 	if studentSettings["platform_name"] != body["platform_name"] || studentSettings["support_contact"] != body["support_contact"] || studentSettings["show_featured"] != false {
 		t.Fatalf("student settings did not reflect saved values: %v", studentSettings)
 	}
@@ -88,6 +93,20 @@ func TestManagement3EAuthorizationAndSettingsContract(t *testing.T) {
 		if _, ok := studentSettings[forbidden]; ok {
 			t.Errorf("student settings leaked %s", forbidden)
 		}
+	}
+	// Old clients must preserve the new messages, and clearing them is explicit.
+	body["revision"] = 2
+	delete(body, "announcement_text")
+	delete(body, "support_message")
+	preserved := entity(admin.send("PUT", "/api/admin/settings", body).want(t, 200), "settings")
+	if preserved["announcement_text"] != studentSettings["announcement_text"] || preserved["support_message"] != studentSettings["support_message"] {
+		t.Fatal("older write erased messages")
+	}
+	body["revision"], body["announcement_text"], body["support_message"] = 3, "  ", ""
+	admin.send("PUT", "/api/admin/settings", body).want(t, 200)
+	cleared := insightJSON(t, student.send("GET", "/api/student/settings", nil).want(t, 200))
+	if cleared["announcement_text"] != "" || cleared["support_message"] != "" {
+		t.Fatal("messages not cleared")
 	}
 }
 

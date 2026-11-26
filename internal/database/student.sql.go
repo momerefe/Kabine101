@@ -236,18 +236,26 @@ func (q *Queries) StudentRemoveFavorite(ctx context.Context, arg StudentRemoveFa
 }
 
 const studentSettings = `-- name: StudentSettings :one
-SELECT platform_name,support_contact,show_featured FROM platform_settings WHERE id=1
+SELECT platform_name,support_contact,show_featured,announcement_text,support_message FROM platform_settings WHERE id=1
 `
 
 type StudentSettingsRow struct {
-	PlatformName   string      `json:"platform_name"`
-	SupportContact pgtype.Text `json:"support_contact"`
-	ShowFeatured   bool        `json:"show_featured"`
+	PlatformName     string      `json:"platform_name"`
+	SupportContact   pgtype.Text `json:"support_contact"`
+	ShowFeatured     bool        `json:"show_featured"`
+	AnnouncementText string      `json:"announcement_text"`
+	SupportMessage   string      `json:"support_message"`
 }
 
 func (q *Queries) StudentSettings(ctx context.Context) (StudentSettingsRow, error) {
 	row := q.db.QueryRow(ctx, studentSettings)
 	var i StudentSettingsRow
-	err := row.Scan(&i.PlatformName, &i.SupportContact, &i.ShowFeatured)
+	err := row.Scan(
+		&i.PlatformName,
+		&i.SupportContact,
+		&i.ShowFeatured,
+		&i.AnnouncementText,
+		&i.SupportMessage,
+	)
 	return i, err
 }

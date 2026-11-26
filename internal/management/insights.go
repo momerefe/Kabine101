@@ -16,7 +16,7 @@ import (
 )
 
 func settingsDTO(v database.PlatformSetting) map[string]any {
-	return map[string]any{"platform_name": v.PlatformName, "support_contact": v.SupportContact.String, "show_featured": v.ShowFeatured, "revision": v.Revision}
+	return map[string]any{"platform_name": v.PlatformName, "support_contact": v.SupportContact.String, "show_featured": v.ShowFeatured, "revision": v.Revision, "announcement_text": v.AnnouncementText, "support_message": v.SupportMessage}
 }
 func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 	if _, _, ok := s.auth.RequireAdmin(w, r); !ok {
@@ -59,10 +59,12 @@ func validSupportContact(v string) bool {
 
 func (s *Service) putSettings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		PlatformName   *string `json:"platform_name"`
-		SupportContact *string `json:"support_contact"`
-		ShowFeatured   *bool   `json:"show_featured"`
-		Revision       *int32  `json:"revision"`
+		PlatformName     *string `json:"platform_name"`
+		SupportContact   *string `json:"support_contact"`
+		ShowFeatured     *bool   `json:"show_featured"`
+		Revision         *int32  `json:"revision"`
+		AnnouncementText *string `json:"announcement_text"`
+		SupportMessage   *string `json:"support_message"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -72,6 +74,21 @@ func (s *Service) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, contact := strings.TrimSpace(*in.PlatformName), strings.TrimSpace(*in.SupportContact)
+	// Omitted fields preserve values for older clients. An empty string clears them.
+	var announcement, supportMessage pgtype.Text
+	for _, field := range []struct {
+		source *string
+		target *pgtype.Text
+	}{{in.AnnouncementText, &announcement}, {in.SupportMessage, &supportMessage}} {
+		if field.source != nil {
+			value := strings.TrimSpace(*field.source)
+			if !validText(value, 500, false) {
+				fail(w, 400, "invalid_request")
+				return
+			}
+			*field.target = pgtype.Text{String: value, Valid: true}
+		}
+	}
 	if !validText(name, 80, true) || strings.ContainsAny(name, "\r\n") || !validSupportContact(contact) {
 		fail(w, 400, "invalid_request")
 		return
@@ -81,7 +98,7 @@ func (s *Service) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
-	v, err := q.ManagementUpdateSettings(r.Context(), database.ManagementUpdateSettingsParams{PlatformName: name, SupportContact: contact, ShowFeatured: *in.ShowFeatured, Revision: *in.Revision})
+	v, err := q.ManagementUpdateSettings(r.Context(), database.ManagementUpdateSettingsParams{PlatformName: name, SupportContact: contact, ShowFeatured: *in.ShowFeatured, Revision: *in.Revision, AnnouncementText: announcement, SupportMessage: supportMessage})
 	if errors.Is(err, pgx.ErrNoRows) {
 		fail(w, 409, "conflict")
 		return

@@ -124,6 +124,39 @@ Yayımlanmış avantajı düzenleyip kaydetmek onu taslağa çevirir; onay pence
 
 Görseller mevcut hazır seçeneklerle sınırlıdır; dosya yükleme yoktur. QR/kart alanları işletmenin vereceği metni kaydeder, gerçek kullanım doğrulaması üretmez. Avantajın işletmesi kayıttan sonra değişmez; farklı işletme için ayrı avantaj oluşturulur. Listeler filtrelenmiş ilk 1000 kaydı gösterir; sınır aşılırsa aramayı daraltma uyarısı görünür.
 
+### Platform ayarları
+
+Yönetici panelindeki **Platform Ayarları**, platform adı ve destek iletişiminin yanında öğrenci ana sayfası duyurusunu, Yardım ve Destek açıklamasını ve öne çıkan önerilerin görünürlüğünü yönetir. Duyuru ve destek açıklaması en fazla 500 karakterlik düz metindir; boş bırakılıp kaydedildiğinde gizlenir. Duyuru önizlemesi kaydetmeden önce gösterilir. Ayarlar ortak veritabanında saklanır, öğrenci ekranı yenilendiğinde okunur ve değişiklikler işlem günlüğüne kaydedilir. Eşzamanlı değişikliklerde eski sürüm reddedilir; formdaki bilgiler korunur. Okul alan adı bu ekrandan değiştirilemez.
+
+Bu alanlar **000008_platform_messages** şema güncellemesini gerektirir. Açık API terminalini `Ctrl+C` ile durdurduktan sonra proje klasöründe şu komutları sırayla çalıştır:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 db-up
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 api
+```
+
+Frontend zaten açıksa sayfayı yenilemek yeterlidir. LAN üzerinden kullanıyorsan API'yi önceki `-LanAddress` seçeneğinle başlat.
+
+### Cloudflare Tunnel ile geçici erişim
+
+Üç ayrı terminal kullan. İlk terminalde `cloudflared tunnel --url http://127.0.0.1:5173` çalıştır ve terminali açık tut. Çıktıdaki güncel `https://…trycloudflare.com` adresini kopyala. Aşağıdaki `https://TUNEL-ADRESIN.trycloudflare.com` örneğini bu adresle değiştir; frontend ve API aynı adresi kullanmalıdır.
+
+İkinci terminalde mevcut API'yi `Ctrl+C` ile durdurup yeniden başlat:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 api -PublicOrigin https://TUNEL-ADRESIN.trycloudflare.com
+```
+
+Üçüncü terminalde mevcut frontend'i `Ctrl+C` ile durdurup yeniden başlat:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/dev.ps1 web -PublicOrigin https://TUNEL-ADRESIN.trycloudflare.com
+```
+
+`-PublicOrigin`, frontend için yalnızca belirtilen sunucu adını Vite'ın izin listesine ekler; API'de aynı adresi istek kaynağı doğrulaması ve e-posta bağlantıları için kullanır. Tüm sunucu adlarını veya `trycloudflare.com` alt alanlarının tamamını açmaz. Cloudflare bağlantısını tarayıcıda açıp giriş yap. Yerel adres üzerinden giriş işlemleri bu oturumda kaynak doğrulamasına takılabilir; aynı Cloudflare adresini kullan.
+
+Quick Tunnel yeniden oluşturulduğunda adres değişirse iki komutu yeni adresle tekrar çalıştır. Bu geçici geliştirme erişimidir; bilgisayar ve üç terminal açık kalmalıdır. Yerel e-posta test modu bu işlemle gerçek e-posta gönderimine dönüşmez.
+
 ## Başka bilgisayarda kurulum
 
 Gereksinimler: `go.mod` içindeki Go sürümü, Node.js 24 LTS, `package.json` içindeki pnpm sürümü ve PostgreSQL 18. Python 3 yerel hazırlık ve tarayıcı testleri içindir.
@@ -150,6 +183,29 @@ Mailpit yardımcı yükleyicisi Windows x64 içindir; sabit sürümün SHA256 ö
 - Kayıt ve e-posta talepleri hesabın varlığını açıklamayan yanıt verir. Talebin alınması teslim garantisi değildir; ileti gelmezse yeniden gönderilebilir. SMTP hataları token/e-posta içermeden sunucuya kaydedilir.
 - Deneme sınırları tek API sürecinin belleğindedir; yeniden başlatmada sıfırlanır. İstemciden gelen `X-Forwarded-For` güvenilir sayılmaz. Üretim ters vekili ve okul ortak IP sınırları pilot öncesinde ayarlanacaktır.
 - Yerel DB rolü şema sahibidir. Üretimde migration ve uygulama yetkileri ayrılacak; TLS, yedekleme, kayıt saklama/temizleme ve gerçek teslimat kontrolleri yayından önce tamamlanacaktır.
+
+## Gerçek doğrulama e-postalarını açma
+
+Gönderici hizmetinden SMTP bilgileri alınmadan gerçek gönderim açılamaz. Alıcı alan adı `stu.koc.k12.tr` olarak kalır; gönderici adresi, kullanmaya yetkili olduğunuz ve hizmetin doğruladığı ayrı bir adres olmalıdır.
+
+Git dışında tutulan `.env` dosyasında aşağıdaki alanları hizmetin verdiği gerçek değerlerle doldurun. `DOLDUR_` değerleri yalnızca yer tutucudur; bunlarla API'yi başlatmayın.
+
+```dotenv
+LOCAL_EMAIL=false
+SMTP_HOST=DOLDUR_SMTP_SUNUCUSU
+SMTP_PORT=587
+SMTP_FROM=DOLDUR_DOGRULANMIS_GONDERICI_ADRESI
+SMTP_USERNAME=DOLDUR_SMTP_KULLANICISI
+SMTP_PASSWORD=DOLDUR_SMTP_PAROLASI
+SCHOOL_EMAIL_DOMAIN=stu.koc.k12.tr
+ELIGIBILITY_POLICY=manual
+```
+
+Mevcut gönderici STARTTLS ve SMTP PLAIN kimlik doğrulamasını destekler; hizmette buna uygun uç nokta kullanın (genellikle 587). 465 numaralı örtük TLS uç noktası bu uygulamada desteklenmez. Parolayı sohbete veya Git'e eklemeyin.
+
+API'yi güncel Cloudflare adresini `-PublicOrigin` parametresinde vererek yeniden başlatın; frontend de aynı adresi kullanmalıdır. Bu adres doğrulama e-postasındaki bağlantıya yazılır. Tünel adresi değişirse eski bağlantılar çalışmayabilir; yeni adresle API'yi başlattıktan sonra doğrulama e-postasını yeniden isteyin. Gerçek gönderimde Mailpit gerekmez.
+
+Kontrol sırası: kendi okul adresinizle kayıt olun → gerçek gelen kutusundaki bağlantıyı açıp doğrulayın → yönetici panelinden onaylayın → öğrenci girişi yapın. E-posta doğrulanmadan yönetici onayı verilmez; doğrulama tek başına öğrenci erişimini açmaz. Sağlayıcının SMTP kabulü, okulun gelen kutusuna teslimi garanti etmez; gerçek teslimat ayrıca kontrol edilmelidir.
 
 ## Kontroller
 

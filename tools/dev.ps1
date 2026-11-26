@@ -1,10 +1,23 @@
-param([ValidateSet('api','web','mail','admin-create','db-up','db-version','seed-demo','generate','check','build')][string]$Task = 'api', [string]$Name, [string]$Email, [string]$Username, [string]$LanAddress)
+param([ValidateSet('api','web','mail','admin-create','db-up','db-version','seed-demo','generate','check','build')][string]$Task = 'api', [string]$Name, [string]$Email, [string]$Username, [string]$LanAddress, [string]$PublicOrigin)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 if (Test-Path '.tools/go/bin') { $env:Path = "$PWD/.tools/go/bin;$env:Path" }
 $nodeDir = Get-ChildItem '.tools/node-*-win-x64' -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($nodeDir) { $env:Path = "$($nodeDir.FullName);$env:Path" }
 if (Test-Path '.tools/pnpm/node_modules/.bin') { $env:Path = "$PWD/.tools/pnpm/node_modules/.bin;$env:Path" }
+if ($PublicOrigin) {
+    if ($Task -notin @('api','web')) { throw '-PublicOrigin is only supported for api and web.' }
+    if ($LanAddress) { throw 'Use either -PublicOrigin or -LanAddress, not both.' }
+    $tunnelOrigin = $null
+    if (![Uri]::TryCreate($PublicOrigin, [UriKind]::Absolute, [ref]$tunnelOrigin) -or
+        $tunnelOrigin.Scheme -ne 'https' -or !$tunnelOrigin.DnsSafeHost -or
+        $tunnelOrigin.UserInfo -or $tunnelOrigin.AbsolutePath -ne '/' -or
+        $tunnelOrigin.Query -or $tunnelOrigin.Fragment) {
+        throw 'Provide the exact HTTPS tunnel origin, for example https://your-tunnel.trycloudflare.com (no path or query).'
+    }
+    $PublicOrigin = $tunnelOrigin.GetLeftPart([UriPartial]::Authority)
+    Write-Host "Use $PublicOrigin in your browser. Keep the tunnel terminal open."
+}
 if ($LanAddress) {
     if ($Task -notin @('api','web')) { throw '-LanAddress is only supported for api and web.' }
     $parsedAddress = $null
@@ -24,9 +37,12 @@ function Run([string]$Command, [string[]]$Arguments) {
 switch ($Task) {
     'api' {
         if ($LanAddress) { $env:APP_ORIGIN = "http://${LanAddress}:5173" }
+        if ($PublicOrigin) { $env:APP_ORIGIN = $PublicOrigin }
         Run 'go' @('run','./cmd/api')
     }
     'web' {
+        # Vite's supported environment setting adds only this exact host.
+        if ($PublicOrigin) { $env:__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS = $tunnelOrigin.DnsSafeHost }
         if ($LanAddress) { Run 'pnpm.cmd' @('exec','vite','--host',$LanAddress) }
         else { Run 'pnpm.cmd' @('dev') }
     }

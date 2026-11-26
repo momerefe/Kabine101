@@ -7,6 +7,8 @@ package database
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getPlatformName = `-- name: GetPlatformName :one
@@ -21,7 +23,7 @@ func (q *Queries) GetPlatformName(ctx context.Context) (string, error) {
 }
 
 const managementSettings = `-- name: ManagementSettings :one
-SELECT id, platform_name, support_contact, show_featured, revision FROM platform_settings WHERE id=1
+SELECT id, platform_name, support_contact, show_featured, revision, announcement_text, support_message FROM platform_settings WHERE id=1
 `
 
 func (q *Queries) ManagementSettings(ctx context.Context) (PlatformSetting, error) {
@@ -33,6 +35,8 @@ func (q *Queries) ManagementSettings(ctx context.Context) (PlatformSetting, erro
 		&i.SupportContact,
 		&i.ShowFeatured,
 		&i.Revision,
+		&i.AnnouncementText,
+		&i.SupportMessage,
 	)
 	return i, err
 }
@@ -40,14 +44,18 @@ func (q *Queries) ManagementSettings(ctx context.Context) (PlatformSetting, erro
 const managementUpdateSettings = `-- name: ManagementUpdateSettings :one
 UPDATE platform_settings SET platform_name=$1::text,
  support_contact=nullif($2::text,''),show_featured=$3::boolean,
- revision=revision+1 WHERE id=1 AND revision=$4::integer RETURNING id, platform_name, support_contact, show_featured, revision
+ announcement_text=coalesce($4::text,announcement_text),
+ support_message=coalesce($5::text,support_message),
+ revision=revision+1 WHERE id=1 AND revision=$6::integer RETURNING id, platform_name, support_contact, show_featured, revision, announcement_text, support_message
 `
 
 type ManagementUpdateSettingsParams struct {
-	PlatformName   string `json:"platform_name"`
-	SupportContact string `json:"support_contact"`
-	ShowFeatured   bool   `json:"show_featured"`
-	Revision       int32  `json:"revision"`
+	PlatformName     string      `json:"platform_name"`
+	SupportContact   string      `json:"support_contact"`
+	ShowFeatured     bool        `json:"show_featured"`
+	AnnouncementText pgtype.Text `json:"announcement_text"`
+	SupportMessage   pgtype.Text `json:"support_message"`
+	Revision         int32       `json:"revision"`
 }
 
 func (q *Queries) ManagementUpdateSettings(ctx context.Context, arg ManagementUpdateSettingsParams) (PlatformSetting, error) {
@@ -55,6 +63,8 @@ func (q *Queries) ManagementUpdateSettings(ctx context.Context, arg ManagementUp
 		arg.PlatformName,
 		arg.SupportContact,
 		arg.ShowFeatured,
+		arg.AnnouncementText,
+		arg.SupportMessage,
 		arg.Revision,
 	)
 	var i PlatformSetting
@@ -64,6 +74,8 @@ func (q *Queries) ManagementUpdateSettings(ctx context.Context, arg ManagementUp
 		&i.SupportContact,
 		&i.ShowFeatured,
 		&i.Revision,
+		&i.AnnouncementText,
+		&i.SupportMessage,
 	)
 	return i, err
 }

@@ -131,6 +131,8 @@ func (s *Service) adminChange(w http.ResponseWriter, r *http.Request, password, 
 		fail(w, 409, "last_admin", "Son etkin yöneticinin erişimi kaldırılamaz.")
 	case errors.Is(err, errConflict):
 		fail(w, 409, "account_state", "Hesabın mevcut durumu bu işleme uygun değil.")
+	case errors.Is(err, errEmailUnverified):
+		fail(w, 409, "email_unverified", "Onaylamadan önce öğrencinin okul e-posta adresini doğrulaması gerekiyor.")
 	case errors.Is(err, pgx.ErrNoRows):
 		fail(w, 400, "invalid_request", "Hesap bulunamadı.")
 	default:
@@ -175,6 +177,9 @@ func (s *Service) changeAccount(r *http.Request, priorActor database.Account, se
 	if kind == "review" {
 		if target.EligibilityStatus != "pending" || target.Status != "pending" {
 			return errConflict
+		}
+		if value == "approved" && !target.EmailVerifiedAt.Valid {
+			return errEmailUnverified
 		}
 		status := "active"
 		if value == "rejected" {

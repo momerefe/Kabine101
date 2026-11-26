@@ -22,3 +22,4 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 import '../../admin.css';
 import './management.css';
+import './theme.css';

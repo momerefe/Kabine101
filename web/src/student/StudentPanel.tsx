@@ -1,3 +1,5 @@
+import { Symbol } from '../Symbol';
+import { ThemeToggle } from '../ThemeToggle';
 import {
   useEffect,
   useRef,
@@ -315,7 +317,7 @@ export function StudentPanel({
     return (
       <>
         {items.length ? (
-          <div className="benefit-grid">
+          <div className={`benefit-grid${featured ? ' student-featured-grid' : ''}`}>
             {items.map((b) => (
               <Card key={b.id} benefit={b} />
             ))}
@@ -419,7 +421,10 @@ export function StudentPanel({
       <aside className="sidebar">
         <a className="brand" href="#overview">
           <span className="brand-mark">
-            k<span>✦</span>
+            k
+            <span>
+              <Symbol name="star" />
+            </span>
           </span>
           <span>
             {platform}
@@ -443,12 +448,16 @@ export function StudentPanel({
       <div className="app-body">
         <header className="topbar">
           <a className="mobile-brand" href="#overview">
-            k<span>✦</span>
+            k
+            <span>
+              <Symbol name="star" />
+            </span>
           </a>
           <div className="breadcrumb">
             Öğrenci paneli <span>/</span> {current}
           </div>
           <Search header />
+          <ThemeToggle />
           <a className="account-button" href="#profile">
             <span className="avatar">{account.name.slice(0, 1)}</span>
             <span className="account-name">{account.name.split(' ')[0]}</span>
@@ -465,13 +474,25 @@ export function StudentPanel({
               <Heading title={`Merhaba, ${account.name.split(' ')[0]}.`}>
                 Küçük ayrıcalıklar, güzel keşifler. Bugün ne yapmak istersin?
               </Heading>
+              {settings.data?.announcement_text && (
+                <aside
+                  className="student-announcement"
+                  aria-label="Kabineden duyuru"
+                >
+                  <Symbol name="document" />
+                  <div>
+                    <strong>Kabineden duyuru</strong>
+                    <p>{settings.data.announcement_text}</p>
+                  </div>
+                </aside>
+              )}
               <section className="hero">
                 <div className="hero-copy">
                   <div className="eyebrow">
                     {platform.toLocaleUpperCase('tr-TR')} İLE TANIŞ
                   </div>
                   <h2>
-                    Okullu olmanın
+                    Koçlu olmanın
                     <br />
                     bir de <em>bu yanı var.</em>
                   </h2>
@@ -496,7 +517,9 @@ export function StudentPanel({
                         <br />
                         öğrencilere.
                       </strong>
-                      <span>✦</span>
+                      <span>
+                        <Symbol name="star" />
+                      </span>
                     </div>
                   </div>
                   <span className="hero-caption">
@@ -676,7 +699,14 @@ export function StudentPanel({
                   ) : settings.isPending ? (
                     <p>Destek bilgileri yükleniyor…</p>
                   ) : (
-                    <Contact value={settings.data?.support_contact} />
+                    <>
+                      {settings.data?.support_message && (
+                        <p className="student-support-message">
+                          {settings.data.support_message}
+                        </p>
+                      )}
+                      <Contact value={settings.data?.support_contact} />
+                    </>
                   )}
                 </aside>
               </div>
@@ -833,30 +863,86 @@ function BenefitDetail({
     ['Geçerli ürünler', b.products],
     ['Geçerli şubeler', b.branches],
     ['İstisnalar', b.exceptions],
+    ['Öğrenci doğrulaması', b.verification_requirement],
+  ];
+  const quickFacts = [
     [
       'Minimum harcama',
       b.minimum_spend ? `${b.minimum_spend} ${b.currency}` : '',
     ],
-    ['Öğrenci doğrulaması', b.verification_requirement],
     ['Başlangıç', b.valid_from],
     ['Son geçerlilik', b.valid_until],
-  ];
+  ].filter(([, value]) => value);
   return (
     <>
       <a className="text-link student-back" href="#discover">
-        ← Avantajlara dön
+        <Symbol name="left" /> Avantajlara dön
       </a>
       <div className="student-detail">
-        <section className="student-detail-summary">
-          <Heading title={b.title}>{b.business_name}</Heading>
+        <section
+          className="surface student-detail-summary"
+          aria-labelledby="benefit-title"
+        >
+          <div className="student-detail-visual">
+            <img
+              className="student-detail-image"
+              src={
+                benefitImageURL(b.image_path) ||
+                images[b.image_path] ||
+                images['assets/placeholder.svg']
+              }
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                if (
+                  !e.currentTarget.src.endsWith(
+                    images['assets/placeholder.svg'],
+                  )
+                )
+                  e.currentTarget.src = images['assets/placeholder.svg'];
+              }}
+              alt=""
+            />
+          </div>
+          <div className="student-detail-intro">
+            <div className="student-detail-topline">
+              <p className="student-detail-business">{b.business_name}</p>
+              <span className={`student-status student-${b.status}`}>
+                {statusLabels[b.status] || 'Kullanıma kapalı'}
+              </span>
+            </div>
+            <h1 id="benefit-title">{b.title}</h1>
+            {b.description && (
+              <p className="student-description">{b.description}</p>
+            )}
+            <div className="student-detail-tools">
+              <span className="student-detail-category">
+                <Icon name="compass" />
+                {categories.find(([key]) => key === b.category)?.[1] ||
+                  'Diğer avantajlar'}
+              </span>
+              {favorite(b)}
+            </div>
+          </div>
+          {quickFacts.length > 0 && (
+            <dl className="student-detail-facts">
+              {quickFacts.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
-        <aside className="surface student-redemption">
-          <span className={`student-status student-${b.status}`}>
-            {statusLabels[b.status] || 'Kullanıma kapalı'}
-          </span>
-          <h2>{b.perk || b.title}</h2>
-          <p>{methodLabels[b.method]}</p>
-          {favorite(b)}
+        <aside
+          className="surface student-redemption"
+          aria-label="Avantajı kullan"
+        >
+          <div className="student-redemption-heading">
+            <span className="student-detail-eyebrow">Sana özel avantaj</span>
+            <h2>{b.perk || b.title}</h2>
+            <p>{methodLabels[b.method]} ile kullanım</p>
+          </div>
           {b.instructions?.length > 0 && (
             <section className="student-quick-instructions">
               <h3>Nasıl kullanılır?</h3>
@@ -963,9 +1049,11 @@ function BenefitDetail({
           {b.support_contact && <Contact value={b.support_contact} />}
         </aside>
         <section className="student-detail-content">
-          <p className="student-description">{b.description}</p>
           <section className="surface student-conditions">
             <h2>Kullanım koşulları</h2>
+            <p className="student-conditions-intro">
+              Yararlanmadan önce bilmen gerekenler.
+            </p>
             {b.conditions?.length ? (
               <ul>
                 {b.conditions.map((s, i) => (
@@ -986,22 +1074,6 @@ function BenefitDetail({
                 ))}
             </dl>
           </section>
-          <img
-            className="student-detail-image"
-            src={
-              benefitImageURL(b.image_path) ||
-              images[b.image_path] ||
-              images['assets/placeholder.svg']
-            }
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              if (
-                !e.currentTarget.src.endsWith(images['assets/placeholder.svg'])
-              )
-                e.currentTarget.src = images['assets/placeholder.svg'];
-            }}
-            alt=""
-          />
           <small className="student-metadata">
             İşletme kimliği: {b.business_id}
           </small>

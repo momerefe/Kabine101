@@ -987,6 +987,10 @@ export interface components {
       membership_label?: string;
     };
     StudentSettings: {
+      /** @description Plain text on student overview; empty hides it. Omitted on write preserves current value. */
+      announcement_text: string;
+      /** @description Plain text on student help page; empty hides it. Omitted on write preserves current value. */
+      support_message: string;
       platform_name: string;
       support_contact: string;
       show_featured: boolean;
@@ -1011,6 +1015,10 @@ export interface components {
       total: number;
     };
     PlatformSettings: {
+      /** @description Plain text on student overview; empty hides it. Omitted on write preserves current value. */
+      announcement_text: string;
+      /** @description Plain text on student help page; empty hides it. Omitted on write preserves current value. */
+      support_message: string;
       platform_name: string;
       /** @description Empty or email, HTTPS URL, simple phone. */
       support_contact: string;
@@ -1018,6 +1026,10 @@ export interface components {
       revision: number;
     };
     PlatformSettingsWrite: {
+      /** @description Plain text on student overview; empty hides it. Omitted on write preserves current value. */
+      announcement_text?: string;
+      /** @description Plain text on student help page; empty hides it. Omitted on write preserves current value. */
+      support_message?: string;
       platform_name: string;
       /** @description Empty or email, HTTPS URL, simple phone. */
       support_contact: string;

@@ -55,7 +55,7 @@ def main():
       if(u.pathname==='/api/auth/logout'){
         sessionStorage.setItem('synthetic-anon','1');return response({message:'Çıkış yapıldı.'});
       }
-      if(u.pathname==='/api/student/settings')return response({platform_name:'KoçBenefits',support_contact:'',show_featured:true});
+      if(u.pathname==='/api/student/settings')return response({platform_name:'KoçBenefits',support_contact:'',show_featured:true,announcement_text:'Yeni dönem duyurusu\n<em>Yalnızca düz metin</em>',support_message:'İşletme adını paylaşarak destek iste.'});
       if(/^\/api\/student\/benefits\/[^/]+\/view$/.test(u.pathname)){
         const headers=new Headers(init?.headers||(input instanceof Request?input.headers:{}));
         if(method!=='POST'||headers.get('X-CSRF-Token')!=='synthetic-csrf')return response({message:'Synthetic view CSRF validation'},403);
@@ -147,7 +147,44 @@ def main():
             for w,h in((320,740),(390,844),(768,1024),(1024,768),(1440,1000),(844,390)):layout(name,w,h)
         if email_only:
             size(1440,1000);dev.call('Page.navigate',{'url':base+'/#register'});present('.school-email-field')
+            assert dev.evaluate("(async()=>{const fonts=await document.fonts.load('650 16px Inter','Koç Öğrenci İı Şş Ğğ Üü');return fonts.length>0&&fonts.every(f=>f.status==='loaded')})()"),'local Turkish UI font failed'
             for w,h in((320,740),(390,844),(1440,1000)):layout('email-register',w,h)
+            for width,height in ((320,740),(390,844),(768,1024),(1440,1000)):
+                route('welcome','.landing-header')
+                size(width,height)
+                assert dev.evaluate("(async()=>{const fonts=await document.fonts.load('italic 400 24px Lora','Koçlu olmanın bir de bu yanı var');return fonts.length>0&&fonts.every(f=>f.status==='loaded')})()"),'local heading font failed'
+                dev.call('Emulation.setEmulatedMedia',{'features':[{'name':'prefers-reduced-motion','value':'reduce'}]})
+                assert not dev.evaluate("!!document.querySelector('.auth-form')"),'landing must not contain a form'
+                dev.evaluate('window.scrollTo(0,100)')
+                wait(lambda:dev.evaluate("Math.abs(document.querySelector('.landing-header').getBoundingClientRect().top)<2"),'header sticks during opening')
+                dev.evaluate("window.scrollTo(0,document.querySelector('.landing-opening').offsetHeight+50)")
+                wait(lambda:dev.evaluate("document.querySelector('.landing-header').getBoundingClientRect().bottom<0"),'header leaves after opening')
+                dev.evaluate("document.querySelector('.landing-scroll').click()")
+                wait(lambda:dev.evaluate("Math.abs(document.querySelector('#landing-about').getBoundingClientRect().top)<150"),'about scroll')
+                dev.evaluate("document.querySelectorAll('.landing-categories button')[1].click()")
+                assert dev.evaluate("document.querySelectorAll('.landing-categories button')[1].getAttribute('aria-pressed')==='true'"),'category selection'
+                assert dev.evaluate("document.querySelector('.landing-showcase h3').textContent")== 'Bir sonraki planına ilham.'
+                dev.evaluate("document.querySelector('.landing-faq summary').click()")
+                assert dev.evaluate("document.querySelector('.landing-faq details').open"),'FAQ expansion'
+                shot(f'landing-categories-{width}')
+                dev.evaluate("document.querySelector('#landing-how').scrollIntoView()")
+                shot(f'landing-steps-{width}')
+                result=dev.evaluate('({viewport:innerWidth,page:document.documentElement.scrollWidth})')
+                assert result['page']<=width+1 and result['viewport']<=width+1,'landing overflow'
+                dev.evaluate("document.querySelector('.landing-header a[href=\"#login/student\"]').click()")
+                present('#email')
+                assert not dev.evaluate("!!document.querySelector('.auth-story, .landing-header, .landing-sections')"),'form must be separate'
+                wait(lambda:dev.evaluate('scrollY===0'),'form page scroll reset')
+                layout('standalone-login',width,height)
+                route('welcome','.landing-header')
+                dev.evaluate("document.querySelector('.landing-header a[href=\"#register\"]').click()")
+                present('#name')
+                assert not dev.evaluate("!!document.querySelector('.landing-sections')"),'registration must be separate'
+                layout('standalone-register',width,height)
+                route('welcome','.landing-header')
+                dev.evaluate("document.querySelector('.landing-invitation a').click()")
+                present('#name')
+            dev.call('Emulation.setEmulatedMedia',{'features':[]})
             assert dev.evaluate("document.querySelector('#email-domain').textContent")=='@ogrenci.example'
             fill('#name','Test Öğrencisi');fill('#email','deniz.test');fill('#password','Synthetic password 2026!')
             dev.evaluate("document.querySelector('form.auth-form').requestSubmit()")
@@ -230,7 +267,33 @@ def main():
         dev.evaluate("document.querySelector('form.auth-form').requestSubmit()")
         present('.student-redemption')
         assert dev.evaluate('location.hash')=='#benefit/'+items[0]['id'],'login did not return to benefit'
-        route('profile','.student-profile');button('Çıkış yap');present('#email')
+        route('overview','.student-announcement')
+        assert dev.evaluate("document.querySelector('.student-announcement p').textContent")== 'Yeni dönem duyurusu\n<em>Yalnızca düz metin</em>'
+        assert not dev.evaluate("!!document.querySelector('.student-announcement em')"),'announcement interpreted HTML'
+        route('help','.student-support-message')
+        assert dev.evaluate("document.querySelector('.student-support-message').textContent")=='İşletme adını paylaşarak destek iste.'
+        dev.evaluate("sessionStorage.removeItem('synthetic-long')")
+        reload('.student-support-message')
+        dev.evaluate("document.querySelector('.theme-toggle').click()")
+        assert dev.evaluate("document.documentElement.dataset.theme==='dark'"),'dark theme not applied'
+        assert dev.evaluate("localStorage.getItem('kocbenefits.theme')==='dark'"),'theme not saved'
+        for page,selector in [('overview','.hero'),('discover','.benefit-card'),('favorites','.empty-state'),('history','.empty-state'),('profile','.student-profile'),('help','.help-layout'),('benefit/'+items[0]['id'],'.student-redemption')]:
+            route(page,selector)
+            for w,h in [(320,740),(390,844),(1440,1000)]:layout('dark-'+page.replace('/','-'),w,h)
+        reload('.student-redemption')
+        assert dev.evaluate("document.documentElement.dataset.theme==='dark'"),'theme lost on reload'
+        route('profile','.student-profile');button('Çıkış yap');present('.landing-header')
+        assert dev.evaluate('location.hash')=='#welcome','logout did not return to landing page'
+        assert not dev.evaluate("!!document.querySelector('form.auth-form')"),'auth form shown immediately after logout'
+        for page,selector in [('welcome','.landing-header'),('login/student','#email'),('register','#email')]:
+            route(page,selector)
+            for w,h in [(320,740),(390,844),(1440,1000)]:
+                layout('dark-'+page.replace('/','-'),w,h)
+                assert dev.evaluate("document.querySelector('.theme-toggle').getBoundingClientRect().width>=44"),'theme toggle hidden or too small'
+        dev.evaluate("document.querySelector('.theme-toggle').click()")
+        assert dev.evaluate("document.documentElement.dataset.theme==='light'"),'light theme not restored'
+        reload('#email')
+        assert dev.evaluate("document.documentElement.dataset.theme==='light'"),'light preference not persisted'
         assert not dev.evaluate("!!document.querySelector('.student-panel')"),'student panel remains after logout'
         assert not dev.errors,'JavaScript runtime errors'
         (OUT/'report.json').write_text(json.dumps({'scope':'Chrome viewport/touch emulation; real frontend and synthetic API; no real DB or physical-device claim','checks':checks,'runtimeErrors':dev.errors},ensure_ascii=False,indent=2),encoding='utf-8')

@@ -1,4 +1,6 @@
-﻿import {
+import { Symbol } from '../Symbol';
+import { ThemeToggle } from '../ThemeToggle';
+import {
   useEffect,
   useRef,
   useState,
@@ -9,11 +11,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { Management } from './Management';
 import { StudentPanel } from '../student/StudentPanel';
+import { LandingFooter, LandingHeader, LandingSections } from './Landing';
+import '../landing.css';
 import type { components } from '../api/schema.gen';
 
 type Session = components['schemas']['SessionResponse'];
 type Account = components['schemas']['Account'];
 type Mode =
+  | 'welcome'
   | 'login/student'
   | 'login/admin'
   | 'register'
@@ -46,6 +51,7 @@ type ReviewAction =
   | { account: Account; kind: 'status'; value: 'active' | 'disabled' };
 
 const titles: Record<Mode, string> = {
+  welcome: 'KoçBenefits ile tanış',
   'login/student': 'Yeniden merhaba.',
   'login/admin': 'Yönetim alanına hoş geldin.',
   register: 'Aramıza hoş geldin.',
@@ -100,7 +106,7 @@ function readRoute(): Route {
       ? 'admin'
       : Object.hasOwn(titles, name)
         ? (name as Mode)
-        : 'login/student';
+        : 'welcome';
   const params = new URLSearchParams(query);
   return {
     mode,
@@ -210,13 +216,12 @@ async function authRequest(action: AuthAction, csrf: string) {
 
 function Brand() {
   return (
-    <a
-      className="brand"
-      href="#login/student"
-      aria-label="KoçBenefits ana sayfa"
-    >
+    <a className="brand" href="#welcome" aria-label="KoçBenefits ana sayfa">
       <span className="brand-mark">
-        k<span>✦</span>
+        k
+        <span>
+          <Symbol name="star" />
+        </span>
       </span>
       <span>
         Koç<span className="brand-light">Benefits</span>
@@ -226,20 +231,38 @@ function Brand() {
   );
 }
 
-function Story() {
+function Story({ landing = false }: { landing?: boolean }) {
   return (
     <section className="auth-story" aria-label="KoçBenefits hakkında">
       <Brand />
       <div className="auth-story-copy">
         <div className="eyebrow">ÖĞRENCİLERDEN, ÖĞRENCİLERE.</div>
         <h1>
-          Okullu olmanın <br />
+          Koçlu olmanın <br />
           bir de <em>bu yanı var.</em>
         </h1>
         <p>
-          Sevdiğin yerler, yeni keşifler ve sana özel avantajlar. Hepsi tek bir
-          yerde.
+          {landing
+            ? 'Koç Okulu öğrencilerine özel işletme indirimleri ve ayrıcalıklar. Kabinenin kurduğu iş ortaklıklarını keşfet, koşulları incele ve sana uygun avantajı kullan.'
+            : 'Sevdiğin yerler, yeni keşifler ve sana özel avantajlar. Hepsi tek bir yerde.'}
         </p>
+        {landing && (
+          <button
+            className="text-link landing-scroll"
+            onClick={() =>
+              document.getElementById('landing-about')?.scrollIntoView({
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'instant'
+                  : 'smooth',
+              })
+            }
+          >
+            KoçBenefits’i tanı{' '}
+            <span aria-hidden="true">
+              <Symbol name="down" />
+            </span>
+          </button>
+        )}
       </div>
       <div className="auth-visual" aria-hidden="true">
         <div className="card-back" />
@@ -254,13 +277,46 @@ function Story() {
               <br />
               <small>TASARIM GÖRSELİ</small>
             </strong>
-            <span>✦</span>
+            <span>
+              <Symbol name="star" />
+            </span>
           </div>
         </div>
         <div className="auth-floating-note">
-          ✦ Küçük ayrıcalıklar. Güzel bir okul hayatı.
+          <Symbol name="star" /> Küçük ayrıcalıklar. Güzel bir okul hayatı.
         </div>
       </div>
+      {landing && (
+        <div className="landing-highlights" aria-label="KoçBenefits ile">
+          <div>
+            <span aria-hidden="true">
+              <Symbol name="star" />
+            </span>
+            <p>
+              <strong>Okuluna özel</strong>
+              <small>Koç öğrencileri için iş ortaklıkları</small>
+            </p>
+          </div>
+          <div>
+            <span aria-hidden="true">
+              <Symbol name="external" />
+            </span>
+            <p>
+              <strong>Hepsi bir arada</strong>
+              <small>Avantajlar ve kullanım koşulları tek yerde</small>
+            </p>
+          </div>
+          <div>
+            <span aria-hidden="true">
+              <Symbol name="heart" />
+            </span>
+            <p>
+              <strong>Beğendiğini kaydet</strong>
+              <small>Favorilerine dilediğinde yeniden ulaş</small>
+            </p>
+          </div>
+        </div>
+      )}
       <p className="auth-story-footer">
         Koç Okulu 10. sınıf kabinesi tarafından tasarlanan okul projesi.
       </p>
@@ -300,7 +356,7 @@ function LocalEmail({ enabled }: { enabled: boolean }) {
         gerçek adreslere gönderilmez.{' '}
         {['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) ? (
           <a href="http://127.0.0.1:8025" target="_blank" rel="noreferrer">
-            Yerel posta kutusunu aç ↗
+            Yerel posta kutusunu aç <Symbol name="external" />
           </a>
         ) : (
           'Test e-postalarını sunucunun çalıştığı bilgisayarda http://127.0.0.1:8025 adresinden açabilirsin.'
@@ -648,7 +704,9 @@ function AuthForm({
             )}
             <button className="btn btn-primary btn-full" type="submit">
               {mutation.isPending ? 'İşlem sürüyor…' : label}
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true">
+                <Symbol name="right" />
+              </span>
             </button>
           </fieldset>
         </form>
@@ -725,7 +783,7 @@ function AccountPage({
           studentQueryKeys.includes(String(query.queryKey[0])),
       });
       await refresh();
-      navigate('login/student', '', true);
+      navigate('welcome', '', true);
     },
   });
   if (
@@ -847,7 +905,7 @@ function AccountPage({
               inceleyebilir ve favorilerine ekleyebilirsin.
             </p>
             <a className="text-link" href="#overview">
-              Öğrenci paneline git →
+              Öğrenci paneline git <Symbol name="right" />
             </a>
           </div>
           {adminPage && user.role !== 'admin' && (
@@ -1061,8 +1119,11 @@ function AdminAccounts({
                               value: 'approved',
                             })
                           }
+                          disabled={!account.email_verified}
                         >
-                          Onayla
+                          {account.email_verified
+                            ? 'Onayla'
+                            : 'E-posta doğrulaması bekleniyor'}
                         </button>
                         <button
                           className="btn btn-secondary"
@@ -1316,7 +1377,11 @@ export function AuthApp() {
   useEffect(() => {
     const user = session.data?.user;
     if (!user) return;
-    if (['login/student', 'login/admin', 'register'].includes(route.mode)) {
+    if (
+      ['welcome', 'login/student', 'login/admin', 'register'].includes(
+        route.mode,
+      )
+    ) {
       const target = safeNext(route.next);
       navigate(
         target
@@ -1360,6 +1425,20 @@ export function AuthApp() {
   useEffect(() => {
     document.title = `${titles[route.mode]} · KoçBenefits`;
     document.documentElement.lang = 'tr';
+    if (
+      [
+        'welcome',
+        'login/student',
+        'login/admin',
+        'register',
+        'forgot-password',
+        'resend-verification',
+        'verify-email',
+        'reset-password',
+      ].includes(route.mode)
+    ) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }, [route.mode]);
   async function refresh() {
     const result = await session.refetch();
@@ -1435,17 +1514,37 @@ export function AuthApp() {
           : route.mode,
     next: protectedTarget,
   };
+  if (authRoute.mode === 'welcome') {
+    return (
+      <main className="auth-shell auth-landing">
+        <div className="landing-opening">
+          <LandingHeader brand={<Brand />} />
+          <Story landing />
+        </div>
+        <LandingSections domain={session.data.school_domain} />
+        <LandingFooter />
+      </main>
+    );
+  }
   return (
-    <main className="auth-shell">
+    <main className="auth-shell auth-standalone">
       <button
         className="skip-link"
         onClick={() => document.getElementById('auth-content')?.focus()}
       >
         Giriş formuna geç
       </button>
-      <Story />
       <section className="auth-form-area" aria-label="Giriş ve kayıt">
         <div className="auth-content" id="auth-content" tabIndex={-1}>
+          <div className="auth-top-actions">
+            <a className="text-link auth-home-link" href="#welcome">
+              <span aria-hidden="true">
+                <Symbol name="left" />
+              </span>{' '}
+              Ana sayfaya dön
+            </a>
+            <ThemeToggle />
+          </div>
           <AuthForm
             key={`${authRoute.mode}:${authRoute.token}`}
             route={authRoute}
@@ -1455,9 +1554,6 @@ export function AuthApp() {
             onFlash={setFlash}
           />
         </div>
-        <footer className="auth-bottom">
-          KoçBenefits · Okuluna özel avantajlar
-        </footer>
       </section>
     </main>
   );

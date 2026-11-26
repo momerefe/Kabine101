@@ -110,11 +110,13 @@ type Favorite struct {
 }
 
 type PlatformSetting struct {
-	ID             int16       `json:"id"`
-	PlatformName   string      `json:"platform_name"`
-	SupportContact pgtype.Text `json:"support_contact"`
-	ShowFeatured   bool        `json:"show_featured"`
-	Revision       int32       `json:"revision"`
+	ID               int16       `json:"id"`
+	PlatformName     string      `json:"platform_name"`
+	SupportContact   pgtype.Text `json:"support_contact"`
+	ShowFeatured     bool        `json:"show_featured"`
+	Revision         int32       `json:"revision"`
+	AnnouncementText string      `json:"announcement_text"`
+	SupportMessage   string      `json:"support_message"`
 }
 
 type Session struct {

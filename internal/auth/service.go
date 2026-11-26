@@ -112,6 +112,7 @@ var errConflict = errors.New("account already exists")
 var errDenied = errors.New("authorization denied")
 var errLastAdmin = errors.New("last active administrator")
 var errMailUnavailable = errors.New("email delivery temporarily unavailable")
+var errEmailUnverified = errors.New("email verification required before approval")
 
 func audit(ctx context.Context, q *database.Queries, actor pgtype.UUID, action string, target pgtype.UUID) error {
 	return q.InsertAuthAudit(ctx, database.InsertAuthAuditParams{ActorID: actor, Action: action, EntityID: target})

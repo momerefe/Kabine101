@@ -379,7 +379,7 @@ func TestVerificationAndApprovalBothRequired(t *testing.T) {
 	}
 	approvedFirst := h.browser()
 	secondID := approvedFirst.register("approve-first@ogrenci.example")
-	admin.review(secondID, "approved").want(t, http.StatusOK)
+	admin.review(secondID, "approved").want(t, http.StatusConflict)
 	approvedFirst.login("approve-first@ogrenci.example", testPassword).denied(t)
 	var verified bool
 	if err := h.pool.QueryRow(context.Background(), "SELECT email_verified_at IS NOT NULL FROM accounts WHERE id=$1", secondID).Scan(&verified); err != nil {
@@ -389,6 +389,8 @@ func TestVerificationAndApprovalBothRequired(t *testing.T) {
 		t.Fatal("admin approval waived mailbox verification")
 	}
 	approvedFirst.verify("approve-first@ogrenci.example")
+	approvedFirst.login("approve-first@ogrenci.example", testPassword).denied(t)
+	admin.review(secondID, "approved").want(t, http.StatusOK)
 	approvedFirst.login("approve-first@ogrenci.example", testPassword).want(t, http.StatusOK)
 	verifiedFirst.request(http.MethodGet, "/api/admin/accounts", nil, "", "").want(t, http.StatusForbidden)
 	verifiedFirst.review(secondID, "rejected").want(t, http.StatusForbidden)

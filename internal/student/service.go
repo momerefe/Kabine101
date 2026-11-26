@@ -210,7 +210,7 @@ func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 		dbfail(w, e)
 		return
 	}
-	reply(w, 200, map[string]any{"platform_name": v.PlatformName, "support_contact": v.SupportContact.String, "show_featured": v.ShowFeatured})
+	reply(w, 200, map[string]any{"platform_name": v.PlatformName, "support_contact": v.SupportContact.String, "show_featured": v.ShowFeatured, "announcement_text": v.AnnouncementText, "support_message": v.SupportMessage})
 }
 
 func (s *Service) view(w http.ResponseWriter, r *http.Request) {

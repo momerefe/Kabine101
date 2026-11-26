@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { components } from '../api/schema.gen';
+import { Symbol } from '../Symbol';
 
 type Settings = components['schemas']['PlatformSettings'];
 type SettingsResponse = components['schemas']['PlatformSettingsResponse'];
@@ -284,7 +285,11 @@ function SettingsForm({
   reload: () => Promise<SettingsResponse>;
 }) {
   const client = useQueryClient();
-  const [form, setForm] = useState<Settings>(() => ({ ...initial.settings }));
+  const [form, setForm] = useState<Settings>(() => ({
+    ...initial.settings,
+    announcement_text: initial.settings.announcement_text ?? '',
+    support_message: initial.settings.support_message ?? '',
+  }));
   const [notice, setNotice] = useState('');
   const [reloadError, setReloadError] = useState('');
   const [reloading, setReloading] = useState(false);
@@ -298,6 +303,8 @@ function SettingsForm({
             ...form,
             platform_name: form.platform_name.trim(),
             support_contact: form.support_contact.trim(),
+            announcement_text: form.announcement_text.trim(),
+            support_message: form.support_message.trim(),
           },
         }),
       ),
@@ -311,6 +318,7 @@ function SettingsForm({
           queryKey: ['management-settings', accountId],
         }),
         client.invalidateQueries({ queryKey: ['student-settings'] }),
+        client.invalidateQueries({ queryKey: ['student-catalog'] }),
         client.invalidateQueries({ queryKey: ['management-audit', accountId] }),
         client.invalidateQueries({
           queryKey: ['management-overview', accountId],
@@ -357,11 +365,20 @@ function SettingsForm({
     save.mutate();
   }
   return (
-    <section className="surface management-intro">
-      <p>
-        Platform adını, destek iletişimini ve öğrenci genel bakışındaki öne
-        çıkan önerileri yönet.
-      </p>
+    <section className="platform-settings">
+      <div className="settings-intro">
+        <div>
+          <span className="eyebrow">PLATFORMUN KONTROLÜ SENDE</span>
+          <h2>Öğrenci deneyimini düzenle.</h2>
+          <p>
+            Duyuruları, yardım bilgilerini ve ana sayfada gösterilen önerileri
+            buradan yönet.
+          </p>
+        </div>
+        <span className="settings-saved-version">
+          Kayıt sürümü {form.revision}
+        </span>
+      </div>
       {notice && (
         <div className="auth-notice" role="status">
           {notice}
@@ -382,56 +399,173 @@ function SettingsForm({
           className="settings-fields"
           disabled={save.isPending || reloading}
         >
-          <div className="management-grid">
-            <label className="field">
-              Platform adı
-              <input
-                name="platform_name"
-                required
-                minLength={1}
-                maxLength={80}
-                value={form.platform_name}
-                onChange={(e) =>
-                  setForm({ ...form, platform_name: e.target.value })
-                }
-              />
-            </label>
-            <label className="field">
-              Destek iletişimi
-              <input
-                name="support_contact"
-                maxLength={254}
-                value={form.support_contact}
-                onChange={(e) =>
-                  setForm({ ...form, support_contact: e.target.value })
-                }
-              />
-              <small>
-                E-posta, https bağlantısı veya telefon; boş bırakılabilir.
-              </small>
-            </label>
-            <label className="field">
-              Okul e-posta alan adı
-              <input
-                value={initial.school_domain}
-                readOnly
-                aria-describedby="domain-help"
-              />
-              <small id="domain-help">
-                Sunucu yapılandırmasından gelir. Bu ekrandan değiştirilemez.
-              </small>
-            </label>
-            <label className="confirmation-check">
-              <input
-                name="show_featured"
-                type="checkbox"
-                checked={form.show_featured}
-                onChange={(e) =>
-                  setForm({ ...form, show_featured: e.target.checked })
-                }
-              />
-              Öne çıkan önerileri göster
-            </label>
+          <div className="settings-layout">
+            <section className="surface settings-card">
+              <div className="settings-card-heading">
+                <span>
+                  <Symbol name="grid" />
+                </span>
+                <div>
+                  <h3>Platform kimliği</h3>
+                  <p>Öğrenci ve yönetici panellerindeki platform adı.</p>
+                </div>
+              </div>
+              <label className="field">
+                <span>
+                  Platform adı{' '}
+                  <span className="required-star" aria-hidden="true">
+                    *
+                  </span>
+                </span>
+                <input
+                  name="platform_name"
+                  required
+                  minLength={1}
+                  maxLength={80}
+                  value={form.platform_name}
+                  onChange={(e) =>
+                    setForm({ ...form, platform_name: e.target.value })
+                  }
+                />
+              </label>
+              <div className="settings-policy">
+                <strong>Öğrenci erişimi</strong>
+                <label className="field">
+                  Okul e-posta alan adı
+                  <input
+                    value={initial.school_domain}
+                    readOnly
+                    aria-describedby="domain-help"
+                  />
+                </label>
+                <p id="domain-help">
+                  Alan adı sunucu yapılandırmasında korunur. Kayıtta okul
+                  e-postası doğrulaması ve yönetici onayı gerekir.
+                </p>
+              </div>
+            </section>
+            <section className="surface settings-card">
+              <div className="settings-card-heading">
+                <span>
+                  <Symbol name="heart" />
+                </span>
+                <div>
+                  <h3>Yardım ve iletişim</h3>
+                  <p>
+                    Öğrencilerin bir sorunla karşılaştığında göreceği bilgiler.
+                  </p>
+                </div>
+              </div>
+              <label className="field">
+                Destek iletişimi
+                <input
+                  name="support_contact"
+                  maxLength={254}
+                  value={form.support_contact}
+                  onChange={(e) =>
+                    setForm({ ...form, support_contact: e.target.value })
+                  }
+                />
+                <small>
+                  E-posta, https bağlantısı veya telefon; boş bırakılabilir.
+                </small>
+              </label>
+              <label className="field">
+                Destek açıklaması
+                <textarea
+                  name="support_message"
+                  rows={4}
+                  maxLength={500}
+                  value={form.support_message}
+                  onChange={(e) =>
+                    setForm({ ...form, support_message: e.target.value })
+                  }
+                  placeholder="Örneğin: Sorunu bildirirken işletme adını ve karşılaştığın hatayı paylaş."
+                  aria-describedby="support-message-help"
+                />
+                <small id="support-message-help">
+                  Yardım ve Destek sayfasında görünür. Boş bırakırsan gizlenir.{' '}
+                  {form.support_message.length}/500
+                </small>
+              </label>
+            </section>
+            <section className="surface settings-card">
+              <div className="settings-card-heading">
+                <span>
+                  <Symbol name="document" />
+                </span>
+                <div>
+                  <h3>Öğrencilere duyuru</h3>
+                  <p>
+                    Giriş yapan öğrencilerin Genel Bakış sayfasında kısa bir
+                    mesaj göster.
+                  </p>
+                </div>
+              </div>
+              <label className="field">
+                Duyuru metni
+                <textarea
+                  name="announcement_text"
+                  rows={4}
+                  maxLength={500}
+                  value={form.announcement_text}
+                  onChange={(e) =>
+                    setForm({ ...form, announcement_text: e.target.value })
+                  }
+                  placeholder="Öğrencilerle paylaşmak istediğin güncel bilgiyi yaz."
+                  aria-describedby="announcement-help"
+                />
+                <small id="announcement-help">
+                  Duyuruyu kaldırmak için metni temizleyip kaydet.{' '}
+                  {form.announcement_text.length}/500
+                </small>
+              </label>
+              <div className="settings-preview">
+                <span className="eyebrow">KAYDETMEDEN ÖNCE ÖNİZLEME</span>
+                <strong>Kabineden duyuru</strong>
+                <p>
+                  {form.announcement_text.trim() ||
+                    'Şu anda gösterilecek bir duyuru yok.'}
+                </p>
+              </div>
+            </section>
+            <section className="surface settings-card">
+              <div className="settings-card-heading">
+                <span>
+                  <Symbol name="star" />
+                </span>
+                <div>
+                  <h3>Ana sayfa önerileri</h3>
+                  <p>Öğrencilerin avantajları keşfetmesine yardımcı ol.</p>
+                </div>
+              </div>
+              <label className="confirmation-check">
+                <input
+                  name="show_featured"
+                  type="checkbox"
+                  checked={form.show_featured}
+                  onChange={(e) =>
+                    setForm({ ...form, show_featured: e.target.checked })
+                  }
+                />
+                Öne çıkan önerileri göster
+              </label>
+              <p className="settings-explanation">
+                Genel Bakış sayfasındaki “Bir göz at, sevebilirsin.” alanını
+                açar. Kapatıldığında avantajlar Keşfet sayfasında erişilebilir
+                kalır.
+              </p>
+              <a className="text-link" href="#admin/benefits">
+                Öne çıkarılacak avantajları yönet <Symbol name="right" />
+              </a>
+              <div className="settings-policy">
+                <strong>Kaydettiğinde ne olur?</strong>
+                <p>
+                  Değişiklikler tüm öğrencilere sayfaları yenilendiğinde yansır.
+                  Kaydetme işlemi yönetici işlem günlüğüne eklenir.
+                </p>
+              </div>
+            </section>
           </div>
           <div className="account-actions settings-actions">
             <button className="btn btn-primary" type="submit">
@@ -445,6 +579,10 @@ function SettingsForm({
               {reloading ? 'Yükleniyor…' : 'Güncel ayarları yeniden yükle'}
             </button>
           </div>
+          <p className="settings-save-help">
+            Değişiklikler yalnızca “Ayarları kaydet” düğmesine bastığında
+            uygulanır.
+          </p>
         </fieldset>
       </form>
       {reloaded && (
@@ -458,6 +596,14 @@ function SettingsForm({
             <div>
               <dt>Destek iletişimi</dt>
               <dd>{reloaded.settings.support_contact || 'Belirtilmedi'}</dd>
+            </div>
+            <div>
+              <dt>Duyuru metni</dt>
+              <dd>{reloaded.settings.announcement_text || 'Gösterilmiyor'}</dd>
+            </div>
+            <div>
+              <dt>Destek açıklaması</dt>
+              <dd>{reloaded.settings.support_message || 'Belirtilmedi'}</dd>
             </div>
             <div>
               <dt>Öne çıkan öneriler</dt>

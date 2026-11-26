@@ -21,7 +21,7 @@ INSERT INTO favorites(account_id,benefit_id) VALUES($1,$2) ON CONFLICT DO NOTHIN
 DELETE FROM favorites WHERE account_id=$1 AND benefit_id=$2;
 
 -- name: StudentSettings :one
-SELECT platform_name,support_contact,show_featured FROM platform_settings WHERE id=1;
+SELECT platform_name,support_contact,show_featured,announcement_text,support_message FROM platform_settings WHERE id=1;
 
 -- name: StudentRecordView :exec
 INSERT INTO benefit_daily_views(account_id,benefit_id,view_date)
