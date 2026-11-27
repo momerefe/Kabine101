@@ -31,12 +31,12 @@ func TestPasswordHashIsSaltedAndVerifiesOnlyOriginal(t *testing.T) {
 }
 
 func TestPasswordPolicyUsesCharactersAndBoundedInput(t *testing.T) {
-	for _, p := range []string{strings.Repeat("x", 6), strings.Repeat("ş", 16), strings.Repeat("x", 128), "pass\x00word", string([]byte{0xff})} {
+	for _, p := range []string{strings.Repeat("x", 6), strings.Repeat("ş", 129), "pass\x00word", string([]byte{0xff})} {
 		if validPassword(p) {
 			t.Fatal("invalid password accepted")
 		}
 	}
-	for _, p := range []string{strings.Repeat("ş", 7), strings.Repeat("x", 15)} {
+	for _, p := range []string{strings.Repeat("ş", 7), strings.Repeat("x", 15), strings.Repeat("x", 128)} {
 		if !validPassword(p) {
 			t.Fatal("valid password rejected")
 		}
@@ -45,8 +45,8 @@ func TestPasswordPolicyUsesCharactersAndBoundedInput(t *testing.T) {
 
 func TestOperatorPasswordUsesSameHashWithSeparateMinimum(t *testing.T) {
 	password := "operator-only password 2026"
-	if _, err := HashPassword(password); err == nil {
-		t.Fatal("long operator password accepted by the 7–15 normal account policy")
+	if _, err := HashPassword(strings.Repeat("x", 7)); err != nil {
+		t.Fatal("seven-character password rejected by the normal account policy")
 	}
 	encoded, err := HashOperatorPassword(password)
 	if err != nil || !strings.HasPrefix(encoded, "$argon2id$v=19$m=65536,t=3,p=4$") || !checkPassword(encoded, password) {

@@ -33,7 +33,6 @@ const nav = [
   ['calendar', 'Takvim'],
   ['benefits', 'Sponsorluk Yönetimi'],
   ['students', 'Öğrenci Doğrulama'],
-  ['usage', 'Kullanım Kayıtları'],
   ['analytics', 'Analitik'],
   ['users', 'Kullanıcı ve Rol Yönetimi'],
   ['audit', 'İşlem Günlüğü'],
@@ -354,22 +353,10 @@ export function Management({
             />
           ) : (
             <section className="surface management-intro">
-              <h2>
-                {section === 'usage'
-                  ? t('Doğrulanmış kullanım kaydı bulunmuyor.')
-                  : t('Sonraki teslim')}
-              </h2>
-              <p>
-                {section === 'usage'
-                  ? t(
-                      'Kod veya QR görüntülemek doğrulanmış kullanım sayılmaz. Kullanım doğrulama altyapısı henüz mevcut değil.',
-                    )
-                  : t(
-                      'Bu bölüm 3E yönetim bütünlüğü tesliminde gerçek verilerle tamamlanacak.',
-                    )}
-              </p>
-              <a className="text-link" href="#admin/businesses">
-                {t('İşletmelere dön')} <Symbol name="right" />
+              <h2>{t('Sayfa bulunamadı.')}</h2>
+              <p>{t('Aradığın yönetim bölümü bulunmuyor.')}</p>
+              <a className="text-link" href="#admin/overview">
+                {t('Genel bakışa dön')} <Symbol name="right" />
               </a>
             </section>
           )}
@@ -495,6 +482,24 @@ function Records({
         }),
       ),
   });
+  // Businesses that already have a live (active or upcoming) benefit don't
+  // offer "Publish" again; an expired one does, so a new benefit can follow.
+  const liveBenefits = useQuery({
+    queryKey: ['management-benefits', accountId, 'live-by-business'],
+    enabled: businessMode,
+    refetchOnWindowFocus: true,
+    queryFn: async () =>
+      check(await api.GET('/api/admin/benefits', { params: { query: {} } })),
+  });
+  const businessesWithLiveBenefit = new Set(
+    (liveBenefits.data?.benefits ?? [])
+      .filter(
+        (b) =>
+          b.publication_status === 'published' &&
+          (b.status === 'active' || b.status === 'scheduled'),
+      )
+      .map((b) => b.business_id),
+  );
   const benefits = useQuery({
     queryKey: ['management-benefits', accountId, q, category, status, section],
     enabled: !businessMode,
@@ -689,7 +694,9 @@ function Records({
                         {t('Düzenle')}
                       </button>
                       {('partnership_status' in item
-                        ? item.partnership_status === 'active'
+                        ? item.partnership_status === 'active' &&
+                          liveBenefits.isSuccess &&
+                          !businessesWithLiveBenefit.has(item.id)
                         : item.publication_status !== 'published' &&
                           businesses.data?.businesses.some(
                             (b) =>

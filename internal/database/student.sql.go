@@ -113,6 +113,71 @@ func (q *Queries) StudentCatalog(ctx context.Context, arg StudentCatalogParams) 
 	return items, nil
 }
 
+const studentExportFavorites = `-- name: StudentExportFavorites :many
+SELECT b.title,bs.name AS business_name,f.created_at
+FROM favorites f JOIN benefits b ON b.id=f.benefit_id JOIN businesses bs ON bs.id=b.business_id
+WHERE f.account_id=$1 ORDER BY f.created_at DESC
+`
+
+type StudentExportFavoritesRow struct {
+	Title        string             `json:"title"`
+	BusinessName string             `json:"business_name"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
+// Personal data export: only the signed-in account's own rows.
+func (q *Queries) StudentExportFavorites(ctx context.Context, accountID pgtype.UUID) ([]StudentExportFavoritesRow, error) {
+	rows, err := q.db.Query(ctx, studentExportFavorites, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StudentExportFavoritesRow
+	for rows.Next() {
+		var i StudentExportFavoritesRow
+		if err := rows.Scan(&i.Title, &i.BusinessName, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const studentExportViews = `-- name: StudentExportViews :many
+SELECT b.title,bs.name AS business_name,v.view_date
+FROM benefit_daily_views v JOIN benefits b ON b.id=v.benefit_id JOIN businesses bs ON bs.id=b.business_id
+WHERE v.account_id=$1 ORDER BY v.view_date DESC,b.title
+`
+
+type StudentExportViewsRow struct {
+	Title        string      `json:"title"`
+	BusinessName string      `json:"business_name"`
+	ViewDate     pgtype.Date `json:"view_date"`
+}
+
+func (q *Queries) StudentExportViews(ctx context.Context, accountID pgtype.UUID) ([]StudentExportViewsRow, error) {
+	rows, err := q.db.Query(ctx, studentExportViews, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StudentExportViewsRow
+	for rows.Next() {
+		var i StudentExportViewsRow
+		if err := rows.Scan(&i.Title, &i.BusinessName, &i.ViewDate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const studentFavorites = `-- name: StudentFavorites :many
 SELECT benefits.id, benefits.business_id, benefits.title, benefits.description, benefits.perk, benefits.conditions, benefits.instructions, benefits.products, benefits.branches, benefits.exceptions, benefits.minimum_spend, benefits.currency, benefits.verification_requirement, benefits.valid_from, benefits.valid_until, benefits.method, benefits.code, benefits.target_url, benefits.qr_content, benefits.membership_label, benefits.support_contact, benefits.publication_status, benefits.suspension_reason, benefits.reviewed_at, benefits.reviewed_by, benefits.published_at, benefits.featured, benefits.revision, benefits.created_at, benefits.updated_at, benefits.has_image, businesses.id, businesses.name, businesses.category, businesses.description, businesses.image_path, businesses.contact_person, businesses.contact_info, businesses.branches, businesses.partnership_status, businesses.last_contact, businesses.notes, businesses.created_at, businesses.updated_at, businesses.revision
 FROM favorites JOIN benefits ON benefits.id=favorites.benefit_id JOIN businesses ON businesses.id=benefits.business_id
@@ -257,5 +322,25 @@ func (q *Queries) StudentSettings(ctx context.Context) (StudentSettingsRow, erro
 		&i.AnnouncementText,
 		&i.SupportMessage,
 	)
+	return i, err
+}
+
+const studentSummary = `-- name: StudentSummary :one
+SELECT a.created_at,
+ (SELECT count(*) FROM favorites f WHERE f.account_id=a.id)::bigint AS favorites,
+ (SELECT count(DISTINCT v.benefit_id) FROM benefit_daily_views v WHERE v.account_id=a.id)::bigint AS viewed_benefits
+FROM accounts a WHERE a.id=$1
+`
+
+type StudentSummaryRow struct {
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	Favorites      int64              `json:"favorites"`
+	ViewedBenefits int64              `json:"viewed_benefits"`
+}
+
+func (q *Queries) StudentSummary(ctx context.Context, id pgtype.UUID) (StudentSummaryRow, error) {
+	row := q.db.QueryRow(ctx, studentSummary, id)
+	var i StudentSummaryRow
+	err := row.Scan(&i.CreatedAt, &i.Favorites, &i.ViewedBenefits)
 	return i, err
 }

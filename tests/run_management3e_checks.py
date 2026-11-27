@@ -273,8 +273,7 @@ def main():
         fill('.management-audit select', 'account.status.disabled')
         present('.management-audit tbody tr')
         assert 'Synthetic 3E Student' in dev.evaluate("document.querySelector('.management-audit tbody').innerText")
-        nav('usage', '.management-intro')
-        text('Doğrulanmış kullanım kaydı bulunmuyor.')
+        assert not dev.evaluate("!!document.querySelector('#desktop-nav a[href=\"#admin/usage\"]')"), 'empty usage section still listed'
         assert not dev.errors, f'browser runtime errors: {dev.errors}'
         (artifacts / 'management3e-checks.json').write_text(json.dumps({'checks': checks, 'result': 'passed'}, indent=2), encoding='utf-8')
         print(f'3E browser acceptance passed: {len(checks)} responsive checks and real API workflows.')

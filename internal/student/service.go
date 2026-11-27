@@ -34,6 +34,8 @@ func (s *Service) RegisterRoutes(r chi.Router) {
 	r.Get("/api/student/benefits/{id}/redemption", s.redemption)
 	r.Get("/api/student/favorites", s.favorites)
 	r.Get("/api/student/settings", s.settings)
+	r.Get("/api/student/summary", s.summary)
+	r.Get("/api/student/export", s.export)
 	r.Group(func(r chi.Router) {
 		r.Use(s.auth.CSRF)
 		r.Put("/api/student/favorites/{id}", s.favorite)
@@ -97,7 +99,7 @@ func date(v pgtype.Date) string {
 // This allowlist is deliberately independent of administrative serialization.
 func benefitDTO(v database.Benefit, b database.Business, favorite bool) map[string]any {
 	status := benefitStatus(v, b, time.Now())
-	m := map[string]any{"id": v.ID, "business_id": "", "business_name": "", "image_path": "", "category": "", "title": "", "description": "", "perk": "", "conditions": []string{}, "instructions": []string{}, "products": "", "branches": "", "exceptions": "", "minimum_spend": "", "currency": "", "verification_requirement": "", "valid_from": "", "valid_until": "", "method": "", "featured": false, "status": status, "is_favorite": favorite, "support_contact": ""}
+	m := map[string]any{"id": v.ID, "business_id": "", "business_name": "", "image_path": "", "category": "", "title": "", "description": "", "perk": "", "conditions": []string{}, "instructions": []string{}, "products": "", "branches": "", "exceptions": "", "minimum_spend": "", "currency": "", "verification_requirement": "", "valid_from": "", "valid_until": "", "method": "", "featured": false, "status": status, "is_favorite": favorite, "support_contact": "", "published_on": ""}
 	if status == "unavailable" {
 		return m
 	}
@@ -127,6 +129,10 @@ func benefitDTO(v database.Benefit, b database.Business, favorite bool) map[stri
 	m["method"] = v.Method
 	m["featured"] = v.Featured
 	m["support_contact"] = v.SupportContact.String
+	// Istanbul calendar day of publication; lets the client mark recent benefits.
+	if v.PublishedAt.Valid {
+		m["published_on"] = v.PublishedAt.Time.In(istanbul).Format("2006-01-02")
+	}
 	if v.MinimumSpend.Valid {
 		x, _ := v.MinimumSpend.Value()
 		m["minimum_spend"] = x
@@ -211,6 +217,65 @@ func (s *Service) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, 200, map[string]any{"platform_name": v.PlatformName, "support_contact": v.SupportContact.String, "show_featured": v.ShowFeatured, "announcement_text": v.AnnouncementText, "support_message": v.SupportMessage})
+}
+
+// summary is the signed-in account's own profile figures.
+func (s *Service) summary(w http.ResponseWriter, r *http.Request) {
+	id, _, ok := s.auth.RequireAccount(w, r)
+	if !ok {
+		return
+	}
+	v, e := s.q.StudentSummary(r.Context(), id)
+	if e != nil {
+		dbfail(w, e)
+		return
+	}
+	reply(w, 200, map[string]any{"member_since": v.CreatedAt.Time.In(istanbul).Format("2006-01-02"), "favorites": v.Favorites, "viewed_benefits": v.ViewedBenefits})
+}
+
+// export returns every personal record the platform keeps for the signed-in
+// account as a downloadable JSON file (KVKK right of access). The password
+// hash, session and token material are never included.
+func (s *Service) export(w http.ResponseWriter, r *http.Request) {
+	id, hash, ok := s.auth.RequireAccount(w, r)
+	if !ok {
+		return
+	}
+	account, e := s.q.SessionAccount(r.Context(), hash)
+	if e != nil || account.ID != id {
+		fail(w, 403, "forbidden")
+		return
+	}
+	favorites, e := s.q.StudentExportFavorites(r.Context(), id)
+	if e != nil {
+		dbfail(w, e)
+		return
+	}
+	views, e := s.q.StudentExportViews(r.Context(), id)
+	if e != nil {
+		dbfail(w, e)
+		return
+	}
+	favoriteRows := []map[string]string{}
+	for _, f := range favorites {
+		favoriteRows = append(favoriteRows, map[string]string{"benefit": f.Title, "business": f.BusinessName, "added_at": f.CreatedAt.Time.In(istanbul).Format(time.RFC3339)})
+	}
+	viewRows := []map[string]string{}
+	for _, v := range views {
+		viewRows = append(viewRows, map[string]string{"benefit": v.Title, "business": v.BusinessName, "date": v.ViewDate.Time.Format("2006-01-02")})
+	}
+	verified := ""
+	if account.EmailVerifiedAt.Valid {
+		verified = account.EmailVerifiedAt.Time.In(istanbul).Format(time.RFC3339)
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="kocbenefits-verilerim.json"`)
+	reply(w, 200, map[string]any{
+		"exported_at": time.Now().In(istanbul).Format(time.RFC3339),
+		"account": map[string]string{"name": account.Name, "email": account.Email.String, "role": account.Role, "status": account.Status,
+			"language": account.Language, "created_at": account.CreatedAt.Time.In(istanbul).Format(time.RFC3339), "email_verified_at": verified},
+		"favorites":     favoriteRows,
+		"benefit_views": viewRows,
+	})
 }
 
 func (s *Service) view(w http.ResponseWriter, r *http.Request) {

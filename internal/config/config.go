@@ -79,7 +79,8 @@ func FromEnv(get func(string) string) (Config, error) {
 		}
 		c.EligibilityPolicy = "manual"
 	}
-	if c.EligibilityPolicy != "manual" {
+	// "auto": a verified school address is enough. "manual": an administrator also approves.
+	if c.EligibilityPolicy != "manual" && c.EligibilityPolicy != "auto" {
 		return c, errors.New("invalid ELIGIBILITY_POLICY")
 	}
 	c.RegistrationOpen = true

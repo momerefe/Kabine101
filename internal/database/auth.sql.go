@@ -197,6 +197,15 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 	return err
 }
 
+const deleteAccount = `-- name: DeleteAccount :exec
+DELETE FROM accounts WHERE id=$1
+`
+
+func (q *Queries) DeleteAccount(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAccount, id)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash=$1
 `
@@ -448,6 +457,20 @@ func (q *Queries) RevokeAccountSessions(ctx context.Context, accountID pgtype.UU
 	return err
 }
 
+const revokeOtherSessions = `-- name: RevokeOtherSessions :exec
+DELETE FROM sessions WHERE account_id=$1 AND token_hash<>$2
+`
+
+type RevokeOtherSessionsParams struct {
+	AccountID pgtype.UUID `json:"account_id"`
+	KeepHash  []byte      `json:"keep_hash"`
+}
+
+func (q *Queries) RevokeOtherSessions(ctx context.Context, arg RevokeOtherSessionsParams) error {
+	_, err := q.db.Exec(ctx, revokeOtherSessions, arg.AccountID, arg.KeepHash)
+	return err
+}
+
 const sessionAccount = `-- name: SessionAccount :one
 SELECT a.id, a.name, a.email, a.password_hash, a.role, a.status, a.email_verified_at, a.eligibility_status, a.created_at, a.updated_at, a.username, a.language FROM accounts a JOIN sessions s ON s.account_id=a.id
 WHERE s.token_hash=$1 AND s.expires_at>now()
@@ -484,6 +507,20 @@ type SetAccountLanguageParams struct {
 
 func (q *Queries) SetAccountLanguage(ctx context.Context, arg SetAccountLanguageParams) error {
 	_, err := q.db.Exec(ctx, setAccountLanguage, arg.Language, arg.ID)
+	return err
+}
+
+const updateAccountName = `-- name: UpdateAccountName :exec
+UPDATE accounts SET name=$1::text,updated_at=now() WHERE id=$2
+`
+
+type UpdateAccountNameParams struct {
+	Name string      `json:"name"`
+	ID   pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateAccountName(ctx context.Context, arg UpdateAccountNameParams) error {
+	_, err := q.db.Exec(ctx, updateAccountName, arg.Name, arg.ID)
 	return err
 }
 

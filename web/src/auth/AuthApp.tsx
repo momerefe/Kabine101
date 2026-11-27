@@ -14,6 +14,7 @@ import { api } from '../api/client';
 import { Management } from './Management';
 import { StudentPanel } from '../student/StudentPanel';
 import { LandingFooter, LandingHeader, LandingSections } from './Landing';
+import { PrivacyPage } from './Privacy';
 import '../landing.css';
 import type { components } from '../api/schema.gen';
 
@@ -28,6 +29,7 @@ type Mode =
   | 'resend-verification'
   | 'verify-email'
   | 'reset-password'
+  | 'privacy'
   | 'account'
   | 'admin'
   | 'overview'
@@ -61,6 +63,7 @@ const titles: Record<Mode, string> = {
   'resend-verification': 'E-postanı doğrula.',
   'verify-email': 'Son bir doğrulama.',
   'reset-password': 'Yeni parolanı belirle.',
+  privacy: 'Kişisel verilerin korunması',
   account: 'Hesabın',
   admin: 'Hesap yönetimi',
   system: 'Sistem durumu',
@@ -283,11 +286,7 @@ function Story({ landing = false }: { landing?: boolean }) {
           </div>
           <small>{t('ÖĞRENCİYE AYRICALIK')}</small>
           <div className="membership-card-bottom">
-            <strong>
-              {t('Öğrencilerden, öğrencilere.')}
-              <br />
-              <small>{t('TASARIM GÖRSELİ')}</small>
-            </strong>
+            <strong>{t('Öğrencilerden, öğrencilere.')}</strong>
             <span>
               <Symbol name="star" />
             </span>
@@ -566,9 +565,9 @@ function AuthForm({
     }
     if (
       (register || reset) &&
-      ([...passwordValue].length < 7 || [...passwordValue].length > 15)
+      ([...passwordValue].length < 7 || [...passwordValue].length > 128)
     ) {
-      setValidation(t('Parolan 7–15 karakter uzunluğunda olmalı.'));
+      setValidation(t('Parolan 7–128 karakter uzunluğunda olmalı.'));
       return;
     }
     let action: AuthAction;
@@ -629,10 +628,15 @@ function AuthForm({
       <h2>{t(titles[mode])}</h2>
       <p className="auth-description">
         {register
-          ? t(
-              '@{domain} adresinle kayıt ol. E-posta doğrulaması ve yönetici onayından sonra giriş yapabilirsin.',
-              { domain: session.school_domain },
-            )
+          ? session.manual_approval
+            ? t(
+                '@{domain} adresinle kayıt ol. E-posta doğrulaması ve yönetici onayından sonra giriş yapabilirsin.',
+                { domain: session.school_domain },
+              )
+            : t(
+                '@{domain} adresinle kayıt ol. E-postanı doğruladığın anda giriş yapabilirsin.',
+                { domain: session.school_domain },
+              )
           : admin
             ? t('Yetkili yönetici hesabın ve parolanla giriş yap.')
             : isLogin
@@ -640,9 +644,13 @@ function AuthForm({
               : reset
                 ? t('Hesabın için uzun ve benzersiz bir parola seç.')
                 : verify
-                  ? t(
-                      'E-posta adresini doğrulamak için aşağıdaki düğmeye bas. Ardından yönetici onayı gerekir.',
-                    )
+                  ? session.manual_approval
+                    ? t(
+                        'E-posta adresini doğrulamak için aşağıdaki düğmeye bas. Ardından yönetici onayı gerekir.',
+                      )
+                    : t(
+                        'E-posta adresini doğrulamak için aşağıdaki düğmeye bas. Ardından hemen giriş yapabilirsin.',
+                      )
                   : t(
                       'Okul e-posta adresini yaz. Uygun bir hesap varsa bağlantı göndereceğiz.',
                     )}
@@ -727,10 +735,21 @@ function AuthForm({
                   isLogin
                     ? undefined
                     : t(
-                        '7–15 karakter. Boşluk ve Türkçe karakter kullanabilirsin.',
+                        '7–128 karakter. Boşluk ve Türkçe karakter kullanabilirsin.',
                       )
                 }
               />
+            )}
+            {register && (
+              <label className="confirmation-check privacy-consent">
+                <input type="checkbox" name="privacy" required />
+                <span>
+                  <a href="#privacy" target="_blank" rel="noopener">
+                    {t('KVKK aydınlatma metnini')}
+                  </a>{' '}
+                  {t('okudum.')}
+                </span>
+              </label>
             )}
             {register && !session.registration_open && (
               <Notice>{t('Kayıtlar şu anda kapalı.')}</Notice>
@@ -773,9 +792,13 @@ function AuthForm({
           ? t(
               'Parola yenileme ve e-posta doğrulaması yalnızca okul e-postalı hesaplar içindir. Yönetici hesabı bu ekrandan oluşturulamaz.',
             )
-          : t(
-              'Hesabın e-posta doğrulaması ve yönetici onayı tamamlandığında etkinleşir. Yönetici hesabı bu ekrandan oluşturulamaz.',
-            )}
+          : session.manual_approval
+            ? t(
+                'Hesabın e-posta doğrulaması ve yönetici onayı tamamlandığında etkinleşir. Yönetici hesabı bu ekrandan oluşturulamaz.',
+              )
+            : t(
+                'Hesabın, okul e-postanı doğruladığında etkinleşir. Yönetici hesabı bu ekrandan oluşturulamaz.',
+              )}
       </p>
       <LocalEmail enabled={session.local_email} />
     </>
@@ -932,10 +955,12 @@ function AccountPage({
                     {user.email_verified ? t('Doğrulandı') : t('Bekliyor')}
                   </dd>
                 </div>
-                <div>
-                  <dt>{t('Yönetici onayı')}</dt>
-                  <dd>{t(eligibilityLabels[user.eligibility_status])}</dd>
-                </div>
+                {session.manual_approval && (
+                  <div>
+                    <dt>{t('Yönetici onayı')}</dt>
+                    <dd>{t(eligibilityLabels[user.eligibility_status])}</dd>
+                  </div>
+                )}
               </>
             )}
             <div>
@@ -1546,6 +1571,13 @@ export function AuthApp() {
         </section>
       </main>
     );
+  if (route.mode === 'privacy')
+    return (
+      <PrivacyPage
+        domain={session.data.school_domain}
+        signedIn={!!session.data.user}
+      />
+    );
   const tokenPage =
     route.mode === 'verify-email' || route.mode === 'reset-password';
   const emailRequestPage =
@@ -1589,7 +1621,10 @@ export function AuthApp() {
           <LandingHeader brand={<Brand />} />
           <Story landing />
         </div>
-        <LandingSections domain={session.data.school_domain} />
+        <LandingSections
+          domain={session.data.school_domain}
+          manualApproval={session.data.manual_approval}
+        />
         <LandingFooter />
       </main>
     );

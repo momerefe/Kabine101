@@ -49,7 +49,7 @@ func publicAccount(a database.Account) Account {
 }
 
 func New(pool *pgxpool.Pool, cfg config.Config, mailer Mailer) (*Service, error) {
-	if pool == nil || mailer == nil || !config.ValidDomain(cfg.SchoolDomain) || cfg.AppOrigin == "" || cfg.EligibilityPolicy != "manual" {
+	if pool == nil || mailer == nil || !config.ValidDomain(cfg.SchoolDomain) || cfg.AppOrigin == "" || (cfg.EligibilityPolicy != "manual" && cfg.EligibilityPolicy != "auto") {
 		return nil, errors.New("invalid authentication configuration")
 	}
 	// The timing-equalizing dummy is never a user password, so no length policy applies.
@@ -274,6 +274,27 @@ func (s *Service) sendToken(ctx context.Context, id pgtype.UUID, purpose string)
 	return nil
 }
 
+// autoApprove activates a still-pending school account once its address is
+// verified. It applies only under the "auto" policy and never to rejected or
+// disabled accounts, so an administrator's decision is not overridden.
+func (s *Service) autoApprove(ctx context.Context, q *database.Queries, a database.Account) error {
+	if s.cfg.EligibilityPolicy != "auto" || a.Username.Valid || a.Status != "pending" || a.EligibilityStatus != "pending" {
+		return nil
+	}
+	if err := q.ReviewAccount(ctx, database.ReviewAccountParams{ID: a.ID, Status: "active", EligibilityStatus: "approved"}); err != nil {
+		return err
+	}
+	return audit(ctx, q, pgtype.UUID{}, "account.auto_approved", a.ID)
+}
+
+// Students stay signed in on their phones; administrator sessions stay short.
+func sessionLifetime(role string) time.Duration {
+	if role == "student" {
+		return 30 * 24 * time.Hour
+	}
+	return 24 * time.Hour
+}
+
 func (s *Service) consumeToken(ctx context.Context, raw, purpose, password string) error {
 	hash, ok := tokenHash(raw)
 	if !ok {
@@ -314,6 +335,9 @@ func (s *Service) consumeToken(ctx context.Context, raw, purpose, password strin
 	}
 	if purpose == "verify_email" {
 		err = q.VerifyAccountEmail(ctx, a.ID)
+		if err == nil {
+			err = s.autoApprove(ctx, q, a)
+		}
 	} else {
 		err = q.ChangePassword(ctx, database.ChangePasswordParams{ID: a.ID, PasswordHash: passwordHash})
 	}

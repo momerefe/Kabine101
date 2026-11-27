@@ -67,19 +67,25 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function ThemeToggle() {
-  const dark = useSyncExternalStore(
+function chooseTheme(next: Theme) {
+  try {
+    localStorage.setItem(storageKey, next);
+  } catch {
+    // The preference still works for this page when storage is unavailable.
+  }
+  applyTheme(next, true);
+}
+function useDark() {
+  return useSyncExternalStore(
     subscribe,
     () => document.documentElement.dataset.theme === 'dark',
   );
+}
+
+export function ThemeToggle() {
+  const dark = useDark();
   function toggle() {
-    const next = requestedTheme === 'dark' ? 'light' : 'dark';
-    try {
-      localStorage.setItem(storageKey, next);
-    } catch {
-      // The preference still works for this page when storage is unavailable.
-    }
-    applyTheme(next, true);
+    chooseTheme(requestedTheme === 'dark' ? 'light' : 'dark');
   }
   return (
     <button
@@ -93,5 +99,30 @@ export function ThemeToggle() {
       <Symbol name={dark ? 'sun' : 'moon'} />
       <span>{dark ? t('Aydınlık') : t('Karanlık')}</span>
     </button>
+  );
+}
+
+/** Labelled light/dark choice for settings pages; saved on this device. */
+export function ThemeSetting() {
+  const dark = useDark();
+  return (
+    <fieldset className="language-setting">
+      <legend>{t('Tema')}</legend>
+      <div className="language-options">
+        {(['light', 'dark'] as const).map((value) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name="interface-theme"
+              value={value}
+              checked={dark === (value === 'dark')}
+              onChange={() => chooseTheme(value)}
+            />
+            {value === 'dark' ? t('Karanlık') : t('Aydınlık')}
+          </label>
+        ))}
+      </div>
+      <p>{t('Tema tercihin bu cihazda saklanır.')}</p>
+    </fieldset>
   );
 }

@@ -15,12 +15,12 @@ import (
 
 const passwordMemory uint32 = 64 * 1024
 
-// Normal (school email) accounts choose 7–15 character passwords, as decided by
-// the project owner on 27 November 2026. Sign-in does not re-check length, so
-// passwords set under the earlier 15–128 rule keep working.
+// Normal (school email) accounts choose 7–128 character passwords (project
+// owner's decision: minimum 7; the upper limit only bounds hashing work, so
+// long password-manager passwords are accepted). Sign-in never re-checks length.
 const (
 	PasswordMinimum = 7
-	PasswordMaximum = 15
+	PasswordMaximum = 128
 )
 
 func validPassword(password string) bool {
@@ -35,7 +35,7 @@ func validPasswordLength(password string, minimum, maximum int) bool {
 // HashPassword uses the RFC 9106 memory-constrained Argon2id parameters.
 func HashPassword(password string) (string, error) {
 	if !validPassword(password) {
-		return "", errors.New("password must contain 7 to 15 characters")
+		return "", errors.New("password must contain 7 to 128 characters")
 	}
 	return hashPassword(password)
 }

@@ -920,6 +920,17 @@ type CalendarResponse struct {
 	Truncated  bool                `json:"truncated"`
 }
 
+// ChangePasswordRequest defines model for ChangePasswordRequest.
+type ChangePasswordRequest struct {
+	CurrentPassword string `json:"current_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+// DeleteAccountRequest defines model for DeleteAccountRequest.
+type DeleteAccountRequest struct {
+	CurrentPassword string `json:"current_password"`
+}
+
 // EmailRequest defines model for EmailRequest.
 type EmailRequest struct {
 	Email string `json:"email"`
@@ -1117,6 +1128,11 @@ type PlatformSettingsWrite struct {
 	SupportMessage *string `json:"support_message,omitempty"`
 }
 
+// ProfileRequest defines model for ProfileRequest.
+type ProfileRequest struct {
+	Name string `json:"name"`
+}
+
 // PublishBenefitRequest defines model for PublishBenefitRequest.
 type PublishBenefitRequest struct {
 	ConditionsReviewed PublishBenefitRequestConditionsReviewed `json:"conditions_reviewed"`
@@ -1162,8 +1178,11 @@ type RoleRequestRole string
 
 // SessionResponse defines model for SessionResponse.
 type SessionResponse struct {
-	CsrfToken        string   `json:"csrf_token"`
-	LocalEmail       bool     `json:"local_email"`
+	CsrfToken  string `json:"csrf_token"`
+	LocalEmail bool   `json:"local_email"`
+
+	// ManualApproval True when an administrator must approve accounts after email verification.
+	ManualApproval   bool     `json:"manual_approval"`
 	RegistrationOpen bool     `json:"registration_open"`
 	SchoolDomain     string   `json:"school_domain"`
 	User             *Account `json:"user"`
@@ -1171,23 +1190,26 @@ type SessionResponse struct {
 
 // StudentBenefit Public allowlist. Unavailable favorite tombstones retain only id and is_favorite with status unavailable; every other field is empty. Redemption payload and private business fields are never exposed.
 type StudentBenefit struct {
-	Branches                string               `json:"branches"`
-	BusinessId              string               `json:"business_id"`
-	BusinessName            string               `json:"business_name"`
-	Category                string               `json:"category"`
-	Conditions              []string             `json:"conditions"`
-	Currency                string               `json:"currency"`
-	Description             string               `json:"description"`
-	Exceptions              string               `json:"exceptions"`
-	Featured                bool                 `json:"featured"`
-	Id                      string               `json:"id"`
-	ImagePath               string               `json:"image_path"`
-	Instructions            []string             `json:"instructions"`
-	IsFavorite              bool                 `json:"is_favorite"`
-	Method                  string               `json:"method"`
-	MinimumSpend            string               `json:"minimum_spend"`
-	Perk                    string               `json:"perk"`
-	Products                string               `json:"products"`
+	Branches     string   `json:"branches"`
+	BusinessId   string   `json:"business_id"`
+	BusinessName string   `json:"business_name"`
+	Category     string   `json:"category"`
+	Conditions   []string `json:"conditions"`
+	Currency     string   `json:"currency"`
+	Description  string   `json:"description"`
+	Exceptions   string   `json:"exceptions"`
+	Featured     bool     `json:"featured"`
+	Id           string   `json:"id"`
+	ImagePath    string   `json:"image_path"`
+	Instructions []string `json:"instructions"`
+	IsFavorite   bool     `json:"is_favorite"`
+	Method       string   `json:"method"`
+	MinimumSpend string   `json:"minimum_spend"`
+	Perk         string   `json:"perk"`
+	Products     string   `json:"products"`
+
+	// PublishedOn Istanbul calendar day (YYYY-MM-DD) the benefit was published, or empty.
+	PublishedOn             string               `json:"published_on"`
 	Status                  StudentBenefitStatus `json:"status"`
 	SupportContact          string               `json:"support_contact"`
 	Title                   string               `json:"title"`
@@ -1238,6 +1260,17 @@ type StudentSettings struct {
 
 	// SupportMessage Plain text on student help page; empty hides it. Omitted on write preserves current value.
 	SupportMessage string `json:"support_message"`
+}
+
+// StudentSummary defines model for StudentSummary.
+type StudentSummary struct {
+	Favorites int64 `json:"favorites"`
+
+	// MemberSince Istanbul calendar day the account was created.
+	MemberSince string `json:"member_since"`
+
+	// ViewedBenefits Distinct benefits whose detail the account has opened.
+	ViewedBenefits int64 `json:"viewed_benefits"`
 }
 
 // SuspendBenefitRequest defines model for SuspendBenefitRequest.
@@ -1352,6 +1385,16 @@ type AdminLoginParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// ChangePasswordParams defines parameters for ChangePassword.
+type ChangePasswordParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// DeleteAccountParams defines parameters for DeleteAccount.
+type DeleteAccountParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // ForgotPasswordParams defines parameters for ForgotPassword.
 type ForgotPasswordParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -1369,6 +1412,16 @@ type LoginParams struct {
 
 // LogoutParams defines parameters for Logout.
 type LogoutParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// LogoutAllParams defines parameters for LogoutAll.
+type LogoutAllParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// UpdateProfileParams defines parameters for UpdateProfile.
+type UpdateProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -1436,6 +1489,12 @@ type UpdateAdminSettingsJSONRequestBody = PlatformSettingsWrite
 // AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
 type AdminLoginJSONRequestBody = AdminLoginRequest
 
+// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
+type ChangePasswordJSONRequestBody = ChangePasswordRequest
+
+// DeleteAccountJSONRequestBody defines body for DeleteAccount for application/json ContentType.
+type DeleteAccountJSONRequestBody = DeleteAccountRequest
+
 // ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
 type ForgotPasswordJSONRequestBody = EmailRequest
 
@@ -1447,6 +1506,12 @@ type LoginJSONRequestBody = LoginRequest
 
 // LogoutJSONRequestBody defines body for Logout for application/json ContentType.
 type LogoutJSONRequestBody = EmptyRequest
+
+// LogoutAllJSONRequestBody defines body for LogoutAll for application/json ContentType.
+type LogoutAllJSONRequestBody = EmptyRequest
+
+// UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
+type UpdateProfileJSONRequestBody = ProfileRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest

@@ -26,3 +26,20 @@ SELECT platform_name,support_contact,show_featured,announcement_text,support_mes
 -- name: StudentRecordView :exec
 INSERT INTO benefit_daily_views(account_id,benefit_id,view_date)
 VALUES($1,$2,(now() AT TIME ZONE 'Europe/Istanbul')::date) ON CONFLICT DO NOTHING;
+
+-- name: StudentSummary :one
+SELECT a.created_at,
+ (SELECT count(*) FROM favorites f WHERE f.account_id=a.id)::bigint AS favorites,
+ (SELECT count(DISTINCT v.benefit_id) FROM benefit_daily_views v WHERE v.account_id=a.id)::bigint AS viewed_benefits
+FROM accounts a WHERE a.id=$1;
+
+-- Personal data export: only the signed-in account's own rows.
+-- name: StudentExportFavorites :many
+SELECT b.title,bs.name AS business_name,f.created_at
+FROM favorites f JOIN benefits b ON b.id=f.benefit_id JOIN businesses bs ON bs.id=b.business_id
+WHERE f.account_id=$1 ORDER BY f.created_at DESC;
+
+-- name: StudentExportViews :many
+SELECT b.title,bs.name AS business_name,v.view_date
+FROM benefit_daily_views v JOIN benefits b ON b.id=v.benefit_id JOIN businesses bs ON bs.id=b.business_id
+WHERE v.account_id=$1 ORDER BY v.view_date DESC,b.title;

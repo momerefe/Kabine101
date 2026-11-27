@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/momerefe/Kabine101/internal/database"
 )
@@ -31,6 +33,10 @@ func (s *Service) RegisterRoutes(r chi.Router) {
 		r.Post("/api/auth/admin-login", s.adminLogin)
 		r.Post("/api/auth/logout", s.logout)
 		r.Post("/api/auth/language", s.language)
+		r.Post("/api/auth/delete-account", s.deleteAccount)
+		r.Post("/api/auth/profile", s.updateProfile)
+		r.Post("/api/auth/change-password", s.changePassword)
+		r.Post("/api/auth/logout-all", s.logoutEverywhere)
 		r.Post("/api/auth/verify-email", s.verify)
 		r.Post("/api/auth/resend-verification", s.resend)
 		r.Post("/api/auth/forgot-password", s.forgot)
@@ -201,8 +207,9 @@ func (s *Service) session(w http.ResponseWriter, r *http.Request) {
 		CSRFToken        string   `json:"csrf_token"`
 		SchoolDomain     string   `json:"school_domain"`
 		RegistrationOpen bool     `json:"registration_open"`
+		ManualApproval   bool     `json:"manual_approval"`
 		LocalEmail       bool     `json:"local_email"`
-	}{user, token, s.cfg.SchoolDomain, s.cfg.RegistrationOpen, s.cfg.LocalEmail})
+	}{user, token, s.cfg.SchoolDomain, s.cfg.RegistrationOpen, s.cfg.EligibilityPolicy == "manual", s.cfg.LocalEmail})
 }
 
 func (s *Service) register(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +224,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	}
 	email, ok := s.email(in.Email)
 	if !ok || !validPassword(in.Password) || !validName(in.Name) || (in.Language != "" && !validLanguage(in.Language)) {
-		fail(w, 400, "invalid_request", "Ad, okul e-posta adresi ve 7–15 karakterlik parola gerekiyor.")
+		fail(w, 400, "invalid_request", "Ad, okul e-posta adresi ve 7–128 karakterlik parola gerekiyor.")
 		return
 	}
 	if !s.cfg.RegistrationOpen {
@@ -329,6 +336,14 @@ func (s *Service) loginAccount(w http.ResponseWriter, r *http.Request, a databas
 		fail(w, 403, "email_unverified", "Önce e-posta adresinizi doğrulayın.")
 		return
 	}
+	// An address verified before the automatic policy took effect is activated here.
+	if s.cfg.EligibilityPolicy == "auto" && a.Status == "pending" && a.EligibilityStatus == "pending" && a.EmailVerifiedAt.Valid {
+		if e := s.approveVerified(r.Context(), a.ID); e != nil {
+			unavailable(w)
+			return
+		}
+		a.Status, a.EligibilityStatus = "active", "approved"
+	}
 	if a.Status != "active" || a.EligibilityStatus != "approved" {
 		fail(w, 403, "pending_approval", "Hesabınız yönetici onayı bekliyor.")
 		return
@@ -354,7 +369,7 @@ func (s *Service) loginAccount(w http.ResponseWriter, r *http.Request, a databas
 		fail(w, 401, "invalid_credentials", "E-posta veya parola hatalı.")
 		return
 	}
-	if err = q.CreateSession(r.Context(), database.CreateSessionParams{TokenHash: hash, AccountID: a.ID, ExpiresAt: stamp(time.Now().Add(24 * time.Hour))}); err != nil {
+	if err = q.CreateSession(r.Context(), database.CreateSessionParams{TokenHash: hash, AccountID: a.ID, ExpiresAt: stamp(time.Now().Add(sessionLifetime(current.Role)))}); err != nil {
 		unavailable(w)
 		return
 	}
@@ -366,8 +381,103 @@ func (s *Service) loginAccount(w http.ResponseWriter, r *http.Request, a databas
 		unavailable(w)
 		return
 	}
-	s.cookie(w, SessionCookie, raw, 24*time.Hour)
+	s.cookie(w, SessionCookie, raw, sessionLifetime(current.Role))
 	reply(w, 200, map[string]Account{"user": publicAccount(current)})
+}
+
+// approveVerified re-reads the account under its lock before activating it.
+func (s *Service) approveVerified(ctx context.Context, id pgtype.UUID) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	q := s.q.WithTx(tx)
+	current, err := q.LockAccount(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !current.EmailVerifiedAt.Valid {
+		return nil
+	}
+	if err = s.autoApprove(ctx, q, current); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// deleteAccount permanently removes the signed-in student's own account after
+// the password is confirmed. Sessions, tokens, favorites and view records go
+// with it; the audit entry keeps only the former identifier.
+func (s *Service) deleteAccount(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		CurrentPassword string `json:"current_password"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	a, hash, err := s.authenticated(r)
+	if err != nil {
+		if errors.Is(err, errDenied) {
+			fail(w, 401, "unauthorized", "Oturum açmanız gerekiyor.")
+		} else {
+			unavailable(w)
+		}
+		return
+	}
+	if a.Role != "student" {
+		fail(w, 403, "forbidden", "Yönetici hesapları bu ekrandan silinemez.")
+		return
+	}
+	if s.limited(w, r, "delete_account", a.ID.String()) {
+		return
+	}
+	matched := false
+	if len(in.CurrentPassword) <= 512 {
+		if err = s.passwordWork(r.Context(), func() error { matched = checkPassword(a.PasswordHash, in.CurrentPassword); return nil }); err != nil {
+			s.busy(w)
+			return
+		}
+	}
+	if !matched {
+		fail(w, 401, "invalid_credentials", "Parola hatalı.")
+		return
+	}
+	tx, err := s.pool.Begin(r.Context())
+	if err != nil {
+		unavailable(w)
+		return
+	}
+	defer tx.Rollback(r.Context())
+	q := s.q.WithTx(tx)
+	current, err := q.LockAccount(r.Context(), a.ID)
+	if err != nil {
+		unavailable(w)
+		return
+	}
+	session, err := q.SessionAccount(r.Context(), hash)
+	if err != nil || session.ID != current.ID || current.Role != "student" || current.PasswordHash != a.PasswordHash {
+		fail(w, 401, "unauthorized", "Oturum açmanız gerekiyor.")
+		return
+	}
+	if err = audit(r.Context(), q, pgtype.UUID{}, "account.deleted", current.ID); err == nil {
+		err = q.DeleteAccount(r.Context(), current.ID)
+	}
+	if err == nil {
+		err = tx.Commit(r.Context())
+	}
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && pe.Code == "23503" {
+		// A former administrator's publication reviews still reference the account.
+		fail(w, 409, "account_in_use", "Bu hesap yönetim kayıtlarına bağlı olduğu için silinemedi. Bir yöneticiyle iletişime geçin.")
+		return
+	}
+	if err != nil {
+		unavailable(w)
+		return
+	}
+	s.cookie(w, SessionCookie, "", -time.Second)
+	message(w, 200, "Hesabınız ve hesabınıza bağlı kayıtlar silindi.")
 }
 
 func validLanguage(v string) bool { return v == "tr" || v == "en" }
@@ -432,6 +542,10 @@ func (s *Service) verify(w http.ResponseWriter, r *http.Request) {
 		s.tokenError(w, err)
 		return
 	}
+	if s.cfg.EligibilityPolicy == "auto" {
+		message(w, 200, "E-posta adresiniz doğrulandı. Artık giriş yapabilirsiniz.")
+		return
+	}
 	message(w, 200, "E-posta adresiniz doğrulandı. Yönetici onayınız tamamlandığında giriş yapabilirsiniz.")
 }
 
@@ -444,7 +558,7 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !validPassword(in.Password) {
-		fail(w, 400, "invalid_request", "Parola 7–15 karakter olmalıdır.")
+		fail(w, 400, "invalid_request", "Parola 7–128 karakter olmalıdır.")
 		return
 	}
 	if s.limited(w, r, "reset", "") {

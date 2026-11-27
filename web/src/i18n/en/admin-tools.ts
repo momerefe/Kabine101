@@ -308,4 +308,9 @@ export const adminTools: Record<string, string> = {
   'Evet, sil': 'Yes, delete',
   Sil: 'Delete',
   Kaydet: 'Save',
+  'Hesap otomatik etkinleştirildi': 'Account activated automatically',
+  'Hesap sahibi tarafından silindi': 'Deleted by the account owner',
+  'Profil bilgisi güncellendi': 'Profile updated',
+  'Parola değiştirildi': 'Password changed',
+  'Tüm cihazlardan çıkış yapıldı': 'Signed out on all devices',
 };

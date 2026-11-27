@@ -866,6 +866,81 @@
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/student/summary:
+    get:
+      operationId: getStudentSummary
+      description: The signed-in account's own profile figures; no-store.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentSummary'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/student/export:
+    get:
+      operationId: exportStudentData
+      description: Downloadable JSON with every personal record kept for the signed-in account (name, email, status, language, dates, favorites, benefit views). Never includes password hashes, sessions or tokens.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Attachment kocbenefits-verilerim.json
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Login required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/admin/overview:
     get:
       operationId: getAdminOverview
@@ -1219,6 +1294,224 @@
                 '$ref': '#/components/schemas/Error'
         '409':
           'description': 'State conflict'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '429':
+          'description': 'Rate limited; Retry-After seconds'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '503':
+          'description': 'Service unavailable'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+  '/api/auth/profile':
+    'post':
+      'operationId': 'updateProfile'
+      'description': 'Changes the signed-in account display name. Requires trusted Origin, application/json and CSRF token.'
+      'parameters':
+        - 'in': 'header'
+          'name': 'X-CSRF-Token'
+          'required': true
+          'schema':
+            'type': 'string'
+      'requestBody':
+        'required': true
+        'content':
+          'application/json':
+            'schema':
+              '$ref': '#/components/schemas/ProfileRequest'
+      'responses':
+        '200':
+          'description': 'Success'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/LoginResponse'
+        '400':
+          'description': 'Invalid input'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '401':
+          'description': 'Login required or wrong password'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '403':
+          'description': 'Access or CSRF denied'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '429':
+          'description': 'Rate limited; Retry-After seconds'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '503':
+          'description': 'Service unavailable'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+  '/api/auth/change-password':
+    'post':
+      'operationId': 'changePassword'
+      'description': 'Changes the password after checking the current one; other sessions are signed out, this one stays. Requires trusted Origin, application/json and CSRF token.'
+      'parameters':
+        - 'in': 'header'
+          'name': 'X-CSRF-Token'
+          'required': true
+          'schema':
+            'type': 'string'
+      'requestBody':
+        'required': true
+        'content':
+          'application/json':
+            'schema':
+              '$ref': '#/components/schemas/ChangePasswordRequest'
+      'responses':
+        '200':
+          'description': 'Success'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Message'
+        '400':
+          'description': 'Invalid input'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '401':
+          'description': 'Login required or wrong password'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '403':
+          'description': 'Access or CSRF denied'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '429':
+          'description': 'Rate limited; Retry-After seconds'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '503':
+          'description': 'Service unavailable'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+  '/api/auth/logout-all':
+    'post':
+      'operationId': 'logoutAll'
+      'description': 'Ends every session of the signed-in account, including this one. Requires trusted Origin, application/json and CSRF token.'
+      'parameters':
+        - 'in': 'header'
+          'name': 'X-CSRF-Token'
+          'required': true
+          'schema':
+            'type': 'string'
+      'requestBody':
+        'required': true
+        'content':
+          'application/json':
+            'schema':
+              '$ref': '#/components/schemas/EmptyRequest'
+      'responses':
+        '200':
+          'description': 'Success'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Message'
+        '400':
+          'description': 'Invalid input'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '401':
+          'description': 'Login required or wrong password'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '403':
+          'description': 'Access or CSRF denied'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '429':
+          'description': 'Rate limited; Retry-After seconds'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '503':
+          'description': 'Service unavailable'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+  '/api/auth/delete-account':
+    'post':
+      'operationId': 'deleteAccount'
+      'description': 'Permanently deletes the signed-in student account after password confirmation. Requires trusted Origin, application/json and CSRF token.'
+      'parameters':
+        - 'in': 'header'
+          'name': 'X-CSRF-Token'
+          'required': true
+          'schema':
+            'type': 'string'
+      'requestBody':
+        'required': true
+        'content':
+          'application/json':
+            'schema':
+              '$ref': '#/components/schemas/DeleteAccountRequest'
+      'responses':
+        '200':
+          'description': 'Success'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Message'
+        '400':
+          'description': 'Invalid input'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '401':
+          'description': 'Login required or wrong password'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '403':
+          'description': 'Access or CSRF denied'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '409':
+          'description': 'Account referenced by management records'
           'content':
             'application/json':
               'schema':
@@ -2520,8 +2813,12 @@
         - 'csrf_token'
         - 'school_domain'
         - 'registration_open'
+        - 'manual_approval'
         - 'local_email'
       'properties':
+        'manual_approval':
+          'type': 'boolean'
+          'description': 'True when an administrator must approve accounts after email verification.'
         'user':
           'allOf':
             - '$ref': '#/components/schemas/Account'
@@ -2596,6 +2893,35 @@
       'enum':
         - 'tr'
         - 'en'
+    'ProfileRequest':
+      'type': 'object'
+      'additionalProperties': false
+      'required':
+        - 'name'
+      'properties':
+        'name':
+          'type': 'string'
+          'minLength': 1
+          'maxLength': 120
+    'ChangePasswordRequest':
+      'type': 'object'
+      'additionalProperties': false
+      'required':
+        - 'current_password'
+        - 'new_password'
+      'properties':
+        'current_password':
+          'type': 'string'
+        'new_password':
+          'type': 'string'
+    'DeleteAccountRequest':
+      'type': 'object'
+      'additionalProperties': false
+      'required':
+        - 'current_password'
+      'properties':
+        'current_password':
+          'type': 'string'
     'LanguageRequest':
       'type': 'object'
       'additionalProperties': false
@@ -3254,8 +3580,12 @@
           featured,
           status,
           is_favorite,
+          published_on,
         ]
       properties:
+        published_on:
+          type: string
+          description: Istanbul calendar day (YYYY-MM-DD) the benefit was published, or empty.
         id:
           type: string
         business_id:
@@ -3748,3 +4078,21 @@
       properties:
         deleted:
           type: boolean
+    StudentSummary:
+      type: object
+      required: [member_since, favorites, viewed_benefits]
+      properties:
+        member_since:
+          type: string
+          format: date
+          x-go-type: string
+          description: Istanbul calendar day the account was created.
+        favorites:
+          type: integer
+          format: int64
+          minimum: 0
+        viewed_benefits:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Distinct benefits whose detail the account has opened.

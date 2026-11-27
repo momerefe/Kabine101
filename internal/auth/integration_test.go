@@ -326,7 +326,7 @@ func TestRegistrationValidationAndGenericResponses(t *testing.T) {
 		}
 		b.post("/api/auth/register", payload).denied(t)
 	}
-	for _, password := range []string{"short", strings.Repeat("a", 6), strings.Repeat("a", 16), strings.Repeat("a", 129)} {
+	for _, password := range []string{"short", strings.Repeat("a", 6), strings.Repeat("a", 129)} {
 		b.post("/api/auth/register", map[string]string{"name": "Test", "email": "length@ogrenci.example", "password": password}).denied(t)
 	}
 	for _, name := range []string{"", "   ", strings.Repeat("a", 121), "Test\nInjected", "Test\x00Injected"} {
@@ -706,7 +706,6 @@ func TestDeliveryFailuresDoNotRevealExistingAccounts(t *testing.T) {
 
 const operatorUsername = "SyntheticOperator"
 
-// Longer than the 7–15 normal-account policy allows; valid only for operators.
 const operatorPassword = "Operator only pass 2026"
 
 func (b *browser) operatorLogin(username, password string) testResponse {
@@ -845,11 +844,8 @@ func TestOperatorBootstrapCannotReplaceAccountsOrRelaxNormalPasswordPolicy(t *te
 	if err := h.service.BootstrapOperator(context.Background(), "Synthetic operator", "ShortPasswordOperator", "1234567"); err == nil {
 		t.Fatal("bootstrap accepted an operator password shorter than eight characters")
 	}
-	if _, err := auth.HashPassword(operatorPassword); err == nil {
-		t.Fatal("operator password exception weakened regular account password policy")
-	}
-	if err := h.service.BootstrapAdmin(context.Background(), "Synthetic email admin", "short-admin@ogrenci.example", operatorPassword); err == nil {
-		t.Fatal("operator password exception weakened email administrator bootstrap")
+	if err := h.service.BootstrapAdmin(context.Background(), "Synthetic email admin", "short-admin@ogrenci.example", "123456"); err == nil {
+		t.Fatal("email administrator bootstrap accepted a password shorter than seven characters")
 	}
 	b := h.browser()
 	studentID := b.register("bootstrap-isolation@ogrenci.example")

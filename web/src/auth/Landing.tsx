@@ -181,7 +181,13 @@ const themes = [
   },
 ];
 
-export function LandingSections({ domain }: { domain: string }) {
+export function LandingSections({
+  domain,
+  manualApproval,
+}: {
+  domain: string;
+  manualApproval: boolean;
+}) {
   const [selected, setSelected] = useState(0);
   const theme = themes[selected];
   return (
@@ -266,10 +272,15 @@ export function LandingSections({ domain }: { domain: string }) {
             <span aria-hidden="true">01</span>
             <h3>{t('Okul adresinle katıl')}</h3>
             <p>
-              {t(
-                '@{domain} adresinle kayıt ol. E-posta adresini doğrula ve yönetici onayını bekle.',
-                { domain },
-              )}
+              {manualApproval
+                ? t(
+                    '@{domain} adresinle kayıt ol. E-posta adresini doğrula ve yönetici onayını bekle.',
+                    { domain },
+                  )
+                : t(
+                    '@{domain} adresinle kayıt ol ve e-posta adresini doğrula. Hesabın hemen açılır.',
+                    { domain },
+                  )}
             </p>
           </li>
           <li>
@@ -306,9 +317,13 @@ export function LandingSections({ domain }: { domain: string }) {
           <details>
             <summary>{t('KoçBenefits’i kimler kullanabilir?')}</summary>
             <p>
-              {t(
-                'İzin verilen okul e-posta adresine sahip, e-postasını doğrulamış ve yönetici onayı tamamlanmış öğrenciler kullanabilir.',
-              )}
+              {manualApproval
+                ? t(
+                    'İzin verilen okul e-posta adresine sahip, e-postasını doğrulamış ve yönetici onayı tamamlanmış öğrenciler kullanabilir.',
+                  )
+                : t(
+                    'İzin verilen okul e-posta adresine sahip ve e-postasını doğrulamış öğrenciler kullanabilir.',
+                  )}
             </p>
           </details>
           <details>
@@ -316,9 +331,13 @@ export function LandingSections({ domain }: { domain: string }) {
               {t('Kayıt olduktan hemen sonra giriş yapabilir miyim?')}
             </summary>
             <p>
-              {t(
-                'Önce e-posta doğrulamasını tamamlamalısın. Yönetici onayı da tamamlandığında hesabın etkinleşir.',
-              )}
+              {manualApproval
+                ? t(
+                    'Önce e-posta doğrulamasını tamamlamalısın. Yönetici onayı da tamamlandığında hesabın etkinleşir.',
+                  )
+                : t(
+                    'Okul e-postana gelen bağlantıyla adresini doğruladığın anda giriş yapabilirsin.',
+                  )}
             </p>
           </details>
           <details>
@@ -361,6 +380,9 @@ export function LandingSections({ domain }: { domain: string }) {
 export function LandingFooter() {
   return (
     <footer className="landing-footer">
+      <a className="text-link" href="#privacy">
+        {t('Kişisel verilerin korunması')}
+      </a>
       <strong>KoçBenefits</strong>
       <span>{t('Öğrencilerden, öğrencilere.')}</span>
       <a className="text-link" href="#login/student">

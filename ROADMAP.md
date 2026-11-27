@@ -175,7 +175,7 @@ Otomasyon, elle tarayıcı kontrolü ve gerçek cihaz denemeleri ilgili teslimde
 | --- | --- | --- |
 | Görsel kimlik | Mevcut renkler, kartlar, tipografi ve detay yerleşimi korunmuş | 3D–3F |
 | Öğrenci navigasyonu | Altı bölüm, mobil alt menü, geri dönüş ve boş durumlar | 3D |
-| Yönetici navigasyonu | 10 ana bölüm (Takvim dahil) ve sponsorluk görünümleri; fare, klavye, sabitleme, dokunma ve kapatma | 3C–3F |
+| Yönetici navigasyonu | 9 ana bölüm (Takvim dahil) ve sponsorluk görünümleri; fare, klavye, sabitleme, dokunma ve kapatma | 3C–3F |
 | Giriş ve kayıt | Okul alan adı + gerçek e-posta doğrulama + kararlaştırılmış uygunluk | 3B |
 | Katalog | Arama/kategori filtreleri, aktif/yakında/süresi dolmuş ayrımı | 3D |
 | Favoriler | Hesap bazlı kalıcılık, ekleme/çıkarma, boş/erişilemeyen durum | 3D |

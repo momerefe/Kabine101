@@ -560,3 +560,431 @@
 .student-announcement p {
   margin: 8px 0 0;
 }
+
+/* "New" and "ending soon" markers on cards and the benefit detail. */
+.benefit-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-left: auto;
+}
+.student-detail-topline .benefit-flags {
+  margin-left: 0;
+}
+.benefit-flag {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.flag-new {
+  background: #e3f4ec;
+  color: #17603f;
+}
+.flag-ending {
+  background: #fdecd8;
+  color: #8a4a0a;
+}
+[data-theme='dark'] .flag-new {
+  background: #1c3329;
+  color: #8fe0b8;
+}
+[data-theme='dark'] .flag-ending {
+  background: #3a2a16;
+  color: #f3c283;
+}
+
+/* Branch lines that open the maps app. */
+.branch-links {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.branch-links a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.branch-links a:hover {
+  border-color: var(--red);
+}
+.branch-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+  white-space: nowrap;
+}
+
+/* Full-screen view held up at the till. */
+.checkout-open {
+  margin-top: 10px;
+}
+.checkout-screen {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 16px 20px 24px;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  flex-direction: column;
+  gap: 12px;
+}
+.checkout-screen[open] {
+  display: flex;
+}
+.checkout-screen header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+.checkout-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 0;
+  text-align: center;
+}
+.checkout-business {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.checkout-body h2 {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 34px);
+  overflow-wrap: anywhere;
+}
+.checkout-payload {
+  width: min(100%, 420px);
+  padding: 18px;
+  border: 2px dashed var(--red);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.checkout-code,
+.checkout-membership {
+  display: block;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.checkout-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(30px, 10vw, 56px);
+  letter-spacing: 0.06em;
+}
+.checkout-membership {
+  font-size: clamp(20px, 6vw, 32px);
+}
+.checkout-payload .student-qr svg {
+  max-width: min(70vw, 46dvh, 340px);
+  border-radius: 10px;
+}
+.checkout-holder {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 32px;
+  margin: 0;
+}
+.checkout-holder dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.checkout-holder dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.checkout-live {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #1f8a5b;
+  animation: checkout-pulse 1.2s ease-in-out infinite;
+}
+@keyframes checkout-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout-live {
+    animation: none;
+  }
+}
+.checkout-note {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Profile: privacy and account deletion rows. */
+.delete-account .delete-account-open {
+  color: var(--red);
+  border-color: var(--red);
+}
+.delete-account .account-dialog .field {
+  display: grid;
+  gap: 6px;
+}
+.delete-account .account-dialog input {
+  width: 100%;
+}
+
+/* Profile and account page: header, then titled sections of rows. */
+.profile-page {
+  display: grid;
+  gap: 18px;
+  max-width: 920px;
+}
+.profile-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 22px;
+  padding: 24px;
+}
+.profile-header > .profile-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+}
+.profile-identity {
+  min-width: 0;
+}
+.profile-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.profile-name-row h2 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.profile-edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.profile-email {
+  margin: 6px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.profile-since,
+.profile-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.profile-saved {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f7a50;
+}
+[data-theme='dark'] .profile-saved {
+  color: #8fe0b8;
+}
+.profile-name-form {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+.profile-name-form .field,
+.profile-password-form .field {
+  display: grid;
+  gap: 6px;
+}
+.profile-name-form input,
+.profile-password-form input {
+  width: 100%;
+}
+.profile-name-form .account-actions,
+.profile-password-form .account-actions {
+  margin-top: 4px;
+}
+.profile-stats {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+.profile-stats > * {
+  min-width: 104px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+.profile-stats > a:hover {
+  border-color: var(--red);
+}
+.profile-stats dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.profile-stats dd {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+.profile-section {
+  padding: 8px 24px 6px;
+}
+.profile-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 6px;
+  font-size: 16px;
+}
+.profile-section-title > span {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--pink);
+  color: var(--red);
+}
+.profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.profile-section-title + .profile-row {
+  border-top: 0;
+}
+.profile-row > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.profile-row h3,
+.delete-account h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.profile-row p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.profile-row > .btn,
+.profile-row > .account-actions {
+  flex-shrink: 0;
+}
+.profile-row .account-actions {
+  margin: 0;
+}
+.profile-password-form {
+  padding: 0 0 16px;
+}
+.profile-password-form fieldset {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.profile-password-form small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.profile-forgot {
+  margin: -8px 0 14px;
+}
+.profile-prefs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 4px 0 18px;
+}
+.profile-prefs .language-setting {
+  margin: 0;
+}
+.delete-account {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+.delete-account .profile-row {
+  border-top: 0;
+}
+@media (max-width: 760px) {
+  .profile-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 18px;
+  }
+  .profile-stats {
+    grid-column: 1 / -1;
+  }
+  .profile-stats > * {
+    flex: 1;
+  }
+  .profile-section {
+    padding: 4px 18px 4px;
+  }
+  .profile-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .profile-row > .btn,
+  .profile-row > .account-actions {
+    width: 100%;
+  }
+  .profile-row > .account-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .profile-prefs {
+    grid-template-columns: 1fr;
+  }
+}

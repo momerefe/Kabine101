@@ -182,9 +182,7 @@ def main():
         route('benefit/' + code_id, '.student-redemption')
         button('Avantajı paylaş · bağlantıyı kopyala')
         copy_result(base + '/#benefit/' + code_id)
-        route('history', '.empty-state')
-        assert dev.evaluate("document.querySelector('#student-main').innerText.includes('Henüz doğrulanmış bir kullanım yok')"), 'invented usage history'
-        assert not dev.evaluate("!!document.querySelector('#student-main table')"), 'unexpected usage rows'
+        assert not dev.evaluate("!!document.querySelector('.student-panel nav a[href=\"#history\"]')"), 'empty usage history still listed'
         route('profile', '.student-profile')
         dev.evaluate("document.querySelector('.student-profile a[href=\"#forgot-password\"]').click()")
         present('form.auth-form #email')

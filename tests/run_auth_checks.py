@@ -27,7 +27,7 @@ NEW_PASSWORD = "Changed-pw 2026"
 ADMIN = "admin@ogrenci.example"
 STUDENT = "student@ogrenci.example"
 OPERATOR = "TestOperator"
-OPERATOR_PASSWORD = "Operator only pass 2026"  # Longer than the 7–15 normal-account policy; operator-only fixture.
+OPERATOR_PASSWORD = "Operator only pass 2026"  # Synthetic operator fixture.
 
 
 def wait_for(check, label, seconds=20):

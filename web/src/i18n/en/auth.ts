@@ -80,8 +80,6 @@ export const auth: Record<string, string> = {
     'Enter only the part of your school email before the @ sign.',
   'Kayıt için @{domain} okul e-posta adresini kullan.':
     'Use your @{domain} school email address to sign up.',
-  'Parolan 7–15 karakter uzunluğunda olmalı.':
-    'Your password must be 7–15 characters long.',
   'Giriş alanı': 'Sign-in area',
   Öğrenci: 'Student',
   Yönetici: 'Administrator',
@@ -108,8 +106,6 @@ export const auth: Record<string, string> = {
   'Okul alan adı: @{domain}': 'School domain: @{domain}',
   'Yeni parola': 'New password',
   Parola: 'Password',
-  '7–15 karakter. Boşluk ve Türkçe karakter kullanabilirsin.':
-    '7–15 characters. Spaces and Turkish characters are allowed.',
   'Kayıtlar şu anda kapalı.': 'Sign-ups are currently closed.',
   'İşlem sürüyor…': 'Working…',
   'Okul hesabımın parolasını unuttum': 'Forgot your school account password?',
@@ -305,4 +301,58 @@ export const auth: Record<string, string> = {
   'Karanlık temaya geç': 'Switch to dark theme',
   Aydınlık: 'Light',
   Karanlık: 'Dark',
+  '@{domain} adresinle kayıt ol ve e-posta adresini doğrula. Hesabın hemen açılır.':
+    'Sign up with your @{domain} address and verify your email. Your account opens right away.',
+  '@{domain} adresinle kayıt ol. E-postanı doğruladığın anda giriş yapabilirsin.':
+    'Sign up with your @{domain} address. You can sign in as soon as you verify your email.',
+  'E-posta adresini doğrulamak için aşağıdaki düğmeye bas. Ardından hemen giriş yapabilirsin.':
+    'Press the button below to verify your email address. You can sign in right after.',
+  'Hesabın, okul e-postanı doğruladığında etkinleşir. Yönetici hesabı bu ekrandan oluşturulamaz.':
+    "Your account is activated when you verify your school email. Administrator accounts can't be created on this screen.",
+  'Okul e-postana gelen bağlantıyla adresini doğruladığın anda giriş yapabilirsin.':
+    'You can sign in as soon as you verify your address with the link sent to your school email.',
+  'İzin verilen okul e-posta adresine sahip ve e-postasını doğrulamış öğrenciler kullanabilir.':
+    'Students who have an allowed school email address and have verified it can use it.',
+  'KVKK aydınlatma metnini': 'I have read the privacy notice',
+  'okudum.': '(KVKK).',
+  'Kişisel verilerin korunması': 'Privacy and personal data',
+  'KVKK AYDINLATMA METNİ': 'PRIVACY NOTICE (KVKK)',
+  'Profile dön': 'Back to profile',
+  'KoçBenefits, okul öğrenci kabinesi tarafından öğrencilere avantaj sunmak için işletilir. Bu metin, platformu kullanırken hangi bilgilerinin neden saklandığını ve haklarını açıklar.':
+    "KoçBenefits is run by the school's student cabinet to offer benefits to students. This notice explains which of your details are stored while you use the platform, why, and what your rights are.",
+  'Hangi bilgilerin saklanıyor?': 'What is stored about you?',
+  'Adın ve @{domain} uzantılı okul e-posta adresin.':
+    'Your name and your @{domain} school email address.',
+  'Parolan: yalnızca geri döndürülemeyen özeti saklanır; parolanı kimse göremez.':
+    'Your password: only an irreversible hash is stored; nobody can see your password.',
+  'Favorilerine eklediğin avantajlar ve dil tercihin.':
+    'The benefits you add to your favorites and your language preference.',
+  'Hangi avantajın detayını hangi gün açtığın (avantaj başına günde en fazla bir kayıt).':
+    'Which benefit details you opened on which day (at most one record per benefit per day).',
+  'Oturum kayıtların ve hesap işlemlerinin zamanı (kayıt, e-posta doğrulama, giriş, parola yenileme).':
+    'Your sessions and the time of account actions (sign-up, email verification, sign-in, password reset).',
+  'Konum, rehber, fotoğraf veya ödeme bilgisi toplanmaz. Kod ya da QR görüntülemen alışveriş kaydı oluşturmaz.':
+    'No location, contacts, photos or payment details are collected. Viewing a code or QR does not create a purchase record.',
+  'Neden saklanıyor?': 'Why is it stored?',
+  'Okulun öğrencisi olduğunu doğrulamak ve hesabını korumak.':
+    'To verify that you are a student of the school and to protect your account.',
+  'Avantajları sana göstermek ve favorilerini hatırlamak.':
+    'To show you the benefits and remember your favorites.',
+  'Hangi avantajların ilgi gördüğünü toplu sayılarla görmek ve yeni iş ortaklıklarını buna göre planlamak.':
+    'To see in aggregate numbers which benefits are popular and plan new partnerships accordingly.',
+  'Kimler görebilir?': 'Who can see it?',
+  'Bilgilerini yalnızca yetkili kabine yöneticileri görebilir. İşletmelerle adın, e-postan veya kişisel kullanımın paylaşılmaz; işletmelere yalnızca toplu sayılar aktarılabilir. Doğrulama ve parola yenileme e-postaları bir e-posta hizmeti üzerinden gönderilir. Bilgilerin reklam amacıyla kullanılmaz ve satılmaz.':
+    'Only authorized cabinet administrators can see your details. Your name, email and personal usage are never shared with businesses; only aggregate numbers may be passed on to them. Verification and password reset emails are sent through an email service. Your details are not used for advertising and are never sold.',
+  'Ne kadar süre saklanıyor?': 'How long is it kept?',
+  'Bilgilerin, hesabın açık olduğu sürece saklanır. Hesabını sildiğinde hesabın, favorilerin, görüntüleme kayıtların ve oturumların kalıcı olarak silinir; işlem günlüğünde yalnızca kimliğinle ilişkilendirilemeyen bir kayıt numarası kalır.':
+    'Your details are kept for as long as your account is open. When you delete your account, your account, favorites, view records and sessions are permanently deleted; only a record number that cannot be linked to your identity remains in the audit log.',
+  Hakların: 'Your rights',
+  '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında bilgilerine erişme, düzeltilmesini veya silinmesini isteme hakkın vardır. Hesabını istediğin zaman Profil ve Hesap sayfasındaki “Hesabımı sil” seçeneğiyle silebilirsin. Diğer istek ve soruların için Yardım ve Destek bölümündeki iletişim bilgisini kullanabilirsin.':
+    'Under Turkish Personal Data Protection Law no. 6698 (KVKK) you have the right to access your details and to ask for them to be corrected or deleted. You can delete your account at any time with “Delete my account” on the Profile and account page. For other requests and questions, use the contact details under Help and support.',
+  '18 yaşından küçüksen, bu metni velinle birlikte okumanı öneririz.':
+    'If you are under 18, we recommend reading this notice together with your parent or guardian.',
+  'Parolan 7–128 karakter uzunluğunda olmalı.':
+    'Your password must be 7–128 characters long.',
+  '7–128 karakter. Boşluk ve Türkçe karakter kullanabilirsin.':
+    '7–128 characters. Spaces and Turkish characters are allowed.',
 };

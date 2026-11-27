@@ -210,7 +210,7 @@ def main():
             print('School email UI passed: 6 layouts; prefix-only register/login, paste normalization, foreign-domain rejection, admin username preserved. No servers started.')
             return
         size(1440,1000);dev.call('Page.navigate',{'url':base+'/#overview'});present('.benefit-card')
-        for section,selector in [('overview','.benefit-card'),('discover','.benefit-card'),('favorites','.empty-state'),('history','.empty-state'),('profile','.student-profile'),('help','.faq-list')]:
+        for section,selector in [('overview','.benefit-card'),('discover','.benefit-card'),('favorites','.empty-state'),('profile','.student-profile'),('help','.faq-list')]:
             route(section,selector);matrix(section)
         route('profile','.student-profile')
         dev.evaluate("document.querySelector('.student-profile a[href=\"#forgot-password\"]').click()")
@@ -277,7 +277,7 @@ def main():
         dev.evaluate("document.querySelector('.theme-toggle').click()")
         assert dev.evaluate("document.documentElement.dataset.theme==='dark'"),'dark theme not applied'
         assert dev.evaluate("localStorage.getItem('kocbenefits.theme')==='dark'"),'theme not saved'
-        for page,selector in [('overview','.hero'),('discover','.benefit-card'),('favorites','.empty-state'),('history','.empty-state'),('profile','.student-profile'),('help','.help-layout'),('benefit/'+items[0]['id'],'.student-redemption')]:
+        for page,selector in [('overview','.hero'),('discover','.benefit-card'),('favorites','.empty-state'),('profile','.student-profile'),('help','.help-layout'),('benefit/'+items[0]['id'],'.student-redemption')]:
             route(page,selector)
             for w,h in [(320,740),(390,844),(1440,1000)]:layout('dark-'+page.replace('/','-'),w,h)
         reload('.student-redemption')

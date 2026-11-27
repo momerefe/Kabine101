@@ -77,5 +77,14 @@ SELECT * FROM sessions WHERE token_hash=$1;
 -- name: InsertAuthAudit :exec
 INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES ($1,$2,'account',$3);
 
+-- name: DeleteAccount :exec
+DELETE FROM accounts WHERE id=$1;
+
 -- name: SetAccountLanguage :exec
 UPDATE accounts SET language=sqlc.arg(language)::text,updated_at=now() WHERE id=sqlc.arg(id);
+
+-- name: UpdateAccountName :exec
+UPDATE accounts SET name=sqlc.arg(name)::text,updated_at=now() WHERE id=sqlc.arg(id);
+
+-- name: RevokeOtherSessions :exec
+DELETE FROM sessions WHERE account_id=sqlc.arg(account_id) AND token_hash<>sqlc.arg(keep_hash);

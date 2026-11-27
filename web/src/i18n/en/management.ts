@@ -258,4 +258,6 @@ export const management: Record<string, string> = {
     'The image will be removed when you save.',
   'Görsel yüklenmezse işletmenin görseli kullanılır.':
     "If no image is uploaded, the business's image is used.",
+  'Aradığın yönetim bölümü bulunmuyor.':
+    "The management section you're looking for doesn't exist.",
 };

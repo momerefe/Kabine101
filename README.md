@@ -2,7 +2,7 @@
 
 Koç Okulu öğrencileri için avantaj platformu. Mevcut HTML prototipi tasarım referansı olarak korunur. **3D öğrenci deneyimi ve avantaj detayları** gerçek PostgreSQL kayıtlarıyla çalışır: öğrenci kataloğu, arama/kategori filtresi, hesap bazlı favoriler ve kalıcı avantaj detayları. İş ortaklığı ve avantaj yönetimi, gerçek hesap, e-posta doğrulaması, yönetici onayı ve oturum akışları korunur. [3D teslim bilgileri](docs/TESLIM_3D.md).
 
-Normal hesaplar için izin verilen okul alan adı **`stu.koc.k12.tr`**. Öğrenci girişinde **hem e-posta doğrulaması hem yönetici onayı** gerekir. Proje sahibinin istediği özel yönetici hesabı ise e-postasız, kullanıcı adıyla giriş yapar; bu istisna normal hesaplara uygulanmaz. Yerel ortamda e-postalar Mailpit'te yakalanır; gerçek okul adreslerine gönderilmez. İşletme ve avantaj yönetimi yalnızca yönetici oturumuna açıktır. Öğrenci API'si yalnızca oturumu ve hesap uygunluğu doğrulanmış hesaplara açıktır.
+Normal hesaplar için izin verilen okul alan adı **`stu.koc.k12.tr`**. Öğrenci hesabı, okul e-postası **doğrulandığı anda** açılır (`ELIGIBILITY_POLICY=auto`, 28 Kasım 2026 kararı); `manual` seçilirse ayrıca yönetici onayı gerekir. Proje sahibinin istediği özel yönetici hesabı ise e-postasız, kullanıcı adıyla giriş yapar; bu istisna normal hesaplara uygulanmaz. Yerel ortamda e-postalar Mailpit'te yakalanır; gerçek okul adreslerine gönderilmez. İşletme ve avantaj yönetimi yalnızca yönetici oturumuna açıktır. Öğrenci API'si yalnızca oturumu ve hesap uygunluğu doğrulanmış hesaplara açıktır.
 
 ## Prototip ve gerçek uygulama
 
@@ -17,7 +17,7 @@ Normal hesaplar için izin verilen okul alan adı **`stu.koc.k12.tr`**. Öğrenc
 | HTML prototipi | Kök dizindeki `index.html` dosyasını aç | Altı öğrenci ve 12 yönetici bölümü, demo veriler |
 | Gerçek uygulama | Go API + Vite + yerel Mailpit | Gerçek hesap/oturum, yönetim, öğrenci kataloğu, favoriler ve avantaj detayları |
 
-Prototipteki hesaplar, favoriler ve sponsorlar gerçek veritabanına aktarılmaz. Ayrıntılar [PROTOTIP.md](PROTOTIP.md) içinde. Gerçek yönetici paneli 10 ana bölümden oluşur (27 Kasım 2026'da **Takvim** eklendi); işletmeler ve avantajların yayın durumları **Sponsorluk Yönetimi** altında toplanır. Eski yönetim bağlantıları ilgili görünümü açmaya devam eder. Doğrulanmış kullanım sistemi bulunmadığından kullanım geçmişi açıklayıcı boş durumdur; kod/QR açmak kullanım kaydı oluşturmaz. Tasarruf ve alışveriş onay sistemi kapsam dışında kalır.
+Prototipteki hesaplar, favoriler ve sponsorlar gerçek veritabanına aktarılmaz. Ayrıntılar [PROTOTIP.md](PROTOTIP.md) içinde. Gerçek yönetici paneli 9 ana bölümden oluşur (**Takvim** eklendi; kalıcı olarak boş olan **Kullanım Kayıtları** ve öğrencideki **Kullanım Geçmişi** 28 Kasım 2026'da menüden kaldırıldı); işletmeler ve avantajların yayın durumları **Sponsorluk Yönetimi** altında toplanır. Eski yönetim bağlantıları ilgili görünümü açmaya devam eder. Doğrulanmış kullanım sistemi bulunmadığından kullanım geçmişi açıklayıcı boş durumdur; kod/QR açmak kullanım kaydı oluşturmaz. Tasarruf ve alışveriş onay sistemi kapsam dışında kalır.
 
 ## Bu bilgisayarda çalıştırma
 
@@ -86,7 +86,7 @@ Başka bir kurulumda özel yönetici oluşturmak için, örnek değerleri deği�
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 admin-create -Name "Yönetici" -Username "yonetici"
 ```
 
-Parola komut satırı argümanıyla değil, gizli girişle alınır. Özel yönetici için 8–128, normal hesaplar (öğrenci ve okul e-postalı yönetici) için 7–15 karakter kuralı uygulanır (27 Kasım 2026'da proje sahibinin isteğiyle 15–128'den değiştirildi; daha önce belirlenmiş uzun parolalarla giriş çalışmaya devam eder); iki türde de aynı Argon2id koruması kullanılır. E-postasız hesaba e-posta üzerinden parola yenileme uygulanmaz. CLI mevcut hesabı veya parolasını değiştirmez.
+Parola komut satırı argümanıyla değil, gizli girişle alınır. Özel yönetici için 8–128, normal hesaplar (öğrenci ve okul e-postalı yönetici) için 7–128 karakter kuralı uygulanır (proje sahibinin isteğiyle alt sınır 15'ten 7'ye indirildi); iki türde de aynı Argon2id koruması kullanılır. E-postasız hesaba e-posta üzerinden parola yenileme uygulanmaz. CLI mevcut hesabı veya parolasını değiştirmez.
 
 **Okul e-postalı yönetici oluşturma** da desteklenir:
 
@@ -96,7 +96,7 @@ Kayıt ekranı yönetici oluşturmaz. Mailpit ve veritabanı hazırken yeni bir 
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 admin-create -Name "Ad Soyad" -Email "ADRESIN@stu.koc.k12.tr"
 ```
 
-Parola gizli olarak iki kez istenir; 7–15 karakter olmalıdır. Komut yeni bir yönetici hesabı oluşturur ve e-posta doğrulaması ister. Mevcut hesabı yöneticiye yükseltmez. Mailpit'teki bağlantıyı açıp doğruladıktan sonra **Yönetici** girişinden oturum aç. Gönderim sırasında hata olduysa hesap oluşturulmuş olabilir; giriş ekranındaki doğrulama e-postasını yeniden gönderme seçeneğini kullan.
+Parola gizli olarak iki kez istenir; 7–128 karakter olmalıdır. Komut yeni bir yönetici hesabı oluşturur ve e-posta doğrulaması ister. Mevcut hesabı yöneticiye yükseltmez. Mailpit'teki bağlantıyı açıp doğruladıktan sonra **Yönetici** girişinden oturum aç. Gönderim sırasında hata olduysa hesap oluşturulmuş olabilir; giriş ekranındaki doğrulama e-postasını yeniden gönderme seçeneğini kullan.
 
 ### Öğrenci akışı
 
@@ -104,12 +104,12 @@ Giriş ve kayıt formunda okul alan adı kutunun içinde sabittir. Öğrenci yal
 
 1. Okul adresiyle kayıt ol.
 2. Yerel posta kutusundaki bağlantıyı aç ve e-posta doğrulama düğmesine bas.
-3. Yönetici hesabında başvuruyu inceleyip onayla. İşlem mevcut yönetici parolası ve onay ister.
+3. `auto` kuralında hesap doğrulamayla birlikte açılır. `manual` kuralında yönetici hesabında başvuruyu inceleyip onayla; işlem mevcut yönetici parolası ve onay ister.
 4. Öğrenci hesabıyla giriş yap. Genel Bakış ve Keşfet üzerinden yayımlanmış avantajlara ulaş; karttaki kalple favori ekle/çıkar.
 5. Avantajın detayında koşulları ve tarihleri oku. Aktif avantajın ilgili kullanım düğmesine bas; sunucu o anda yayın, tarih ve iş ortaklığı durumunu yeniden denetler.
 6. Paylaşım bağlantısını kopyala. Bağlantıyı oturumsuz açan öğrenci girişten sonra aynı avantaja döner. Favoriler çıkış/giriş sonrasında aynı hesapta kalır.
 
-E-posta doğrulaması ve yönetici kararı farklı sırada tamamlanabilir; ikisi de tamamlanmadan giriş açılamaz. Rol değişikliği ilgili hesabın oturumlarını kapatır. Son erişilebilir yönetici öğrenci rolüne geçirilemez. Parola sıfırlama tüm eski oturumları kapatır ve yeniden giriş ister.
+`manual` kuralında e-posta doğrulaması ve yönetici kararı farklı sırada tamamlanabilir; ikisi de tamamlanmadan giriş açılamaz. Reddedilen veya devre dışı bırakılan hesap iki kuralda da giremez. Rol değişikliği ilgili hesabın oturumlarını kapatır. Son erişilebilir yönetici öğrenci rolüne geçirilemez. Parola sıfırlama tüm eski oturumları kapatır ve yeniden giriş ister.
 
 ### İşletme ve avantaj yönetimini deneme
 
@@ -123,6 +123,17 @@ E-posta doğrulaması ve yönetici kararı farklı sırada tamamlanabilir; ikisi
 Yayımlanmış avantajı düzenleyip kaydetmek onu taslağa çevirir; onay penceresi bunu açıklar. İş ortaklığını aktif durumdan çıkarmak bağlı yayımlanmış avantajları birlikte askıya alır; tekrar aktif etmek otomatik yayın yapmaz. Bitiş günü İstanbul saatine göre dahildir. Eşzamanlı düzenlemede eski sürüm reddedilir; form bilgileri korunur. Kayıt sürümünü yenilemeden tekrar göndermek ikinci kayıt oluşturmaz.
 
 Görseller mevcut hazır seçeneklerle sınırlıdır; dosya yükleme yoktur. QR/kart alanları işletmenin vereceği metni kaydeder, gerçek kullanım doğrulaması üretmez. Avantajın işletmesi kayıttan sonra değişmez; farklı işletme için ayrı avantaj oluşturulur. Listeler filtrelenmiş ilk 1000 kaydı gösterir; sınır aşılırsa aramayı daraltma uyarısı görünür.
+
+### Öğrenci deneyimi eklemeleri (28 Kasım 2026)
+
+- **Kasada göster:** kod, QR veya üyelik bilgisi açıldıktan sonra tam ekran görünüm; büyük kod/QR, öğrencinin adı ve saniyesi ilerleyen saat gösterilir. Kullanım kaydı oluşturmaz.
+- **Yeni / Bitmek üzere:** yayımlanmasının üzerinden 7 günden az geçen avantajlar **Yeni**, son 7 günü kalan aktif avantajlar **Son N gün** etiketi alır; genel bakışta "Bu hafta eklenenler" ve "Bitmek üzere" bölümleri yalnızca kayıt varken görünür.
+- **Haritada aç:** avantajın şube satırları (satır veya `;` ile ayrılır) harita aramasına bağlanır.
+- **Kişisel veriler:** kayıt formunda KVKK aydınlatma metni onay kutusu, herkese açık `#privacy` sayfası ve öğrenci profilinde parola onaylı **Hesabımı sil** bulunur. Silme; hesabı, oturumları, favorileri ve görüntüleme kayıtlarını kaldırır, işlem günlüğünde yalnızca kayıt kimliği kalır. **Aydınlatma metni, uygulamanın sakladığı verilere göre yazılmış bir taslaktır; yayından önce okul idaresi tarafından gözden geçirilmelidir.**
+
+### Profil ve Hesap
+
+Öğrenci profil sayfası dört bölümden oluşur: **hesap bilgileri** (adını düzenleme, üyelik tarihi, favori ve incelenen avantaj sayısı), **tercihler** (arayüz dili hesapta, tema bu cihazda saklanır), **güvenlik** (mevcut parolayla parola değiştirme — diğer cihazların oturumu kapanır, bu cihaz açık kalır; bu cihazdan ve tüm cihazlardan çıkış) ve **kişisel veriler** (aydınlatma metni, **Verilerimi indir** ile hesap bilgileri, favoriler ve görüntüleme kayıtlarını içeren JSON dosyası). Parola özeti, oturum ve token bilgisi dışa aktarılmaz. Ad, parola değişikliği ve tüm cihazlardan çıkış işlem günlüğüne yazılır. Hesap silme en altta ayrı bir bölümdedir.
 
 ### Dil seçeneği (Türkçe / English)
 
@@ -187,11 +198,11 @@ Mailpit yardımcı yükleyicisi Windows x64 içindir; sabit sürümün SHA256 ö
 ## Yapılandırma ve güvenlik sınırları
 
 - `.env.example` tüm ayarları gösterir. `.env`, parolalar, tokenlar ve yedekler Git'e eklenmez.
-- `SCHOOL_EMAIL_DOMAIN=stu.koc.k12.tr`, `ELIGIBILITY_POLICY=manual` kabul edilen kuraldır. `REGISTRATION_OPEN=false` yeni kayıtları kapatır.
+- `SCHOOL_EMAIL_DOMAIN=stu.koc.k12.tr` ve `ELIGIBILITY_POLICY=auto` kabul edilen kuraldır (`manual`: yönetici onayı da gerekir). `REGISTRATION_OPEN=false` yeni kayıtları kapatır.
 - `LOCAL_EMAIL=true` yalnızca geliştirme/test ve loopback SMTP içindir. Yerel posta kutusu bir **test aracıdır**; yerel makineye erişenler test e-postalarını görebilir.
 - Gerçek gönderim için `LOCAL_EMAIL=false`, gerçek SMTP bilgileri ve doğrulanmış gönderici gerekir. Uzak SMTP doğrulanan STARTTLS bağlantısı kullanır. SMTP teslimi ve okul adresine gerçek ulaşma henüz sınanmadı.
 - Üretimde HTTPS `APP_ORIGIN`, gerçek okul alan adı ve SMTP kimlik bilgileri zorunludur. Oturum ve CSRF çerezleri `__Host-`, `Secure`, `HttpOnly`, `SameSite=Lax` kullanır. Yerel HTTP'de `Secure` kapalıdır.
-- Oturumlar 24 saat; doğrulama bağlantıları 24 saat; sıfırlama bağlantıları 30 dakika geçerlidir. Veritabanında tokenların yalnızca SHA256 özetleri saklanır. Parolalar Argon2id ile özetlenir.
+- Öğrenci oturumları 30 gün, yönetici oturumları 24 saat; doğrulama bağlantıları 24 saat; sıfırlama bağlantıları 30 dakika geçerlidir. Veritabanında tokenların yalnızca SHA256 özetleri saklanır. Parolalar Argon2id ile özetlenir.
 - Kayıt ve e-posta talepleri hesabın varlığını açıklamayan yanıt verir. Talebin alınması teslim garantisi değildir; ileti gelmezse yeniden gönderilebilir. SMTP hataları token/e-posta içermeden sunucuya kaydedilir.
 - Deneme sınırları tek API sürecinin belleğindedir; yeniden başlatmada sıfırlanır. İstemciden gelen `X-Forwarded-For` güvenilir sayılmaz. Üretim ters vekili ve okul ortak IP sınırları pilot öncesinde ayarlanacaktır.
 - Yerel DB rolü şema sahibidir. Üretimde migration ve uygulama yetkileri ayrılacak; TLS, yedekleme, kayıt saklama/temizleme ve gerçek teslimat kontrolleri yayından önce tamamlanacaktır.
@@ -210,7 +221,7 @@ SMTP_FROM=DOLDUR_DOGRULANMIS_GONDERICI_ADRESI
 SMTP_USERNAME=DOLDUR_SMTP_KULLANICISI
 SMTP_PASSWORD=DOLDUR_SMTP_PAROLASI
 SCHOOL_EMAIL_DOMAIN=stu.koc.k12.tr
-ELIGIBILITY_POLICY=manual
+ELIGIBILITY_POLICY=auto
 ```
 
 Mevcut gönderici STARTTLS ve SMTP PLAIN kimlik doğrulamasını destekler; hizmette buna uygun uç nokta kullanın (genellikle 587). 465 numaralı örtük TLS uç noktası bu uygulamada desteklenmez. Parolayı sohbete veya Git'e eklemeyin.

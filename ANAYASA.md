@@ -46,7 +46,7 @@ Altı ana bölüm korunur:
 | Genel Bakış | Gerçek yayımlanmış avantajlar, öne çıkanlar ve kategori erişimi; uydurma tasarruf veya kullanım sayısı yok |
 | Avantajları Keşfet | Arama, kategori filtresi, açık durum etiketleri ve detay sayfasına erişim |
 | Favorilerim | Öğrenci hesabına bağlı ekleme/çıkarma; boş ve artık erişilemeyen avantaj durumları |
-| Kullanım Geçmişi | Doğrulanmış kullanım sistemi yokken açıklayıcı boş ekran; sahte kayıt yok |
+| Kullanım Geçmişi | Doğrulanmış kullanım sistemi gelene kadar menüde yer almaz (28 Kasım 2026); sahte kayıt yok |
 | Profil ve Hesap | Ad, e-posta, temel hesap işlemleri ve anlaşılır çıkış |
 | Yardım ve Destek | Kullanım açıklamaları ve yalnızca tanımlanmış gerçek iletişim bilgileri |
 
@@ -54,7 +54,7 @@ Kategoriler: restoranlar ve kafeler, giyim ve moda, teknoloji, spor ve fitness, 
 
 ## 4 Yönetici kapsamı
 
-Proje sahibinin 22 Ekim 2026 isteğiyle işletme detayları, avantaj yönetimi, yayımlanmış avantajlar ve süresi dolan/askıdaki kayıtlar **Sponsorluk Yönetimi** çatısında birleştirilir. Sol menü 10 ana bölümden oluşur (27 Kasım 2026'da proje sahibinin isteğiyle yöneticiye özel **Takvim** eklendi); sponsorluk alanında İşletmeler, Tüm avantajlar, Yayındakiler ve Süresi dolan / askıdaki görünümleri bulunur. Mevcut bağlantılar aynı alanın ilgili görünümünü açar. Bir bölümün bulunması, arkasında doğrulanmamış bir hizmetin var olduğu anlamına gelmez.
+Proje sahibinin 22 Ekim 2026 isteğiyle işletme detayları, avantaj yönetimi, yayımlanmış avantajlar ve süresi dolan/askıdaki kayıtlar **Sponsorluk Yönetimi** çatısında birleştirilir. Sol menü 9 ana bölümden oluşur (27 Kasım 2026'da yöneticiye özel **Takvim** eklendi; 28 Kasım 2026'da boş **Kullanım Kayıtları** kaldırıldı); sponsorluk alanında İşletmeler, Tüm avantajlar, Yayındakiler ve Süresi dolan / askıdaki görünümleri bulunur. Mevcut bağlantılar aynı alanın ilgili görünümünü açar. Bir bölümün bulunması, arkasında doğrulanmamış bir hizmetin var olduğu anlamına gelmez.
 
 | Bölüm | Sınır ve sorumluluk |
 | --- | --- |
@@ -62,7 +62,7 @@ Proje sahibinin 22 Ekim 2026 isteğiyle işletme detayları, avantaj yönetimi, 
 | İş Ortaklığı Takibi | Durum, isteğe bağlı kişi/iletişim, görüşme tarihi ve notlar; basit takip |
 | Sponsorluk Yönetimi | İşletme bilgileri ve avantajların tek alanda yönetimi; gruplu form, taslak, yayın, tarih/durum filtreleri, askıya alma ve kontrollü yeniden yayın |
 | Öğrenci Doğrulama | Hesap, e-posta doğrulaması ve varsa öğrenci uygunluk incelemesinin ayrı durumları |
-| Kullanım Kayıtları | Doğrulama altyapısı yokken açıklayıcı boş durum |
+| Kullanım Kayıtları | Doğrulama altyapısı gelene kadar menüde yer almaz |
 | Analitik | Tanımı belli, gerçekten toplanan görüntüleme/favori ölçümleri; bunları kullanım diye sunmama |
 | Kullanıcı ve Rol Yönetimi | Öğrenci/yönetici rolleri ve hesap durumu; sunucuda yetki kontrolü |
 | İşlem Günlüğü | Önemli yönetim değişiklikleri, yapan kişi ve sunucu zamanı |
@@ -162,7 +162,7 @@ Bir teslim ancak ilgili kullanıcı akışı uçtan uca çalıştığında, kabu
 ## 11 Açık kararlar
 
 1. Prototip tasarımının kabulü ve varsa son düzeltmeler.
-2. Okul alan adı `stu.koc.k12.tr` ve e-posta doğrulaması + yönetici onayı normal hesaplar için kesinleştirildi. Ayrı özel yönetici yerelde kullanıcı adıyla oluşturuldu. Gerçek e-posta hizmeti ve üretim hesabının kurulumu yayına hazırlıkta tanımlanacak.
+2. Okul alan adı `stu.koc.k12.tr` normal hesaplar için kesinleştirildi. 28 Kasım 2026'da proje sahibi yönetici onayı beklemesini kaldırdı: okul e-postasını doğrulayan hesap otomatik açılır; yönetici hesabı reddedebilir veya devre dışı bırakabilir, `manual` kuralı ayar olarak korunur. Öğrenci oturumu 30 gündür; öğrenci hesabını kendisi silebilir. Ayrı özel yönetici yerelde kullanıcı adıyla oluşturuldu. Gerçek e-posta hizmeti ve üretim hesabının kurulumu yayına hazırlıkta tanımlanacak.
 3. Teknik temel, dosya depolama seçimi, sunucu/e-posta hizmeti ve bütçe.
 4. Gerçek sponsor koşulları ve her avantajın işletmede kabul edilen kullanım yöntemi.
 5. Destek ve işletim sorumluları, veri saklama süreleri ve pilot kullanıcı grubu.

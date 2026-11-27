@@ -1,6 +1,7 @@
 import { Symbol } from '../Symbol';
 import { ThemeToggle } from '../ThemeToggle';
-import { LanguageSetting, LanguageToggle } from '../LanguageToggle';
+import { LanguageToggle } from '../LanguageToggle';
+import { ProfilePage } from './Profile';
 import {
   useEffect,
   useRef,
@@ -40,10 +41,86 @@ const sections = [
   ['overview', 'Genel Bakış', 'Genel Bakış', 'grid'],
   ['discover', 'Avantajları Keşfet', 'Keşfet', 'compass'],
   ['favorites', 'Favorilerim', 'Favoriler', 'heart'],
-  ['history', 'Kullanım Geçmişi', 'Geçmiş', 'clock'],
   ['profile', 'Profil ve Hesap', 'Profil', 'user'],
   ['help', 'Yardım ve Destek', 'Yardım', 'help'],
 ];
+// Calendar days are Istanbul dates (YYYY-MM-DD); UTC arithmetic avoids DST drift.
+function istanbulToday() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+  }).format(new Date());
+}
+function daysBetween(from: string, to: string) {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86400000,
+  );
+}
+/** "New" for seven days after publication; "ending" in the last seven days. */
+function benefitFlags(b: Benefit, today: string) {
+  const age = b.published_on ? daysBetween(b.published_on, today) : -1;
+  const left =
+    b.status === 'active' && b.valid_until
+      ? daysBetween(today, b.valid_until)
+      : -1;
+  return {
+    isNew:
+      (b.status === 'active' || b.status === 'scheduled') &&
+      age >= 0 &&
+      age < 7,
+    daysLeft: left >= 0 && left <= 7 ? left : null,
+  };
+}
+function Flags({ benefit }: { benefit: Benefit }) {
+  const { isNew, daysLeft } = benefitFlags(benefit, istanbulToday());
+  if (!isNew && daysLeft === null) return null;
+  return (
+    <span className="benefit-flags">
+      {isNew && <span className="benefit-flag flag-new">{t('Yeni')}</span>}
+      {daysLeft !== null && (
+        <span className="benefit-flag flag-ending">
+          {daysLeft === 0
+            ? t('Bugün son gün')
+            : daysLeft === 1
+              ? t('Yarın bitiyor')
+              : t('Son {days} gün', { days: daysLeft })}
+        </span>
+      )}
+    </span>
+  );
+}
+function mapsURL(query: string) {
+  return (
+    'https://www.google.com/maps/search/?api=1&query=' +
+    encodeURIComponent(query)
+  );
+}
+/** Each branch line opens in the phone's maps app or Google Maps. */
+function Branches({ business, value }: { business: string; value: string }) {
+  const branches = value
+    .split(/\n|;/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return (
+    <ul className="branch-links">
+      {branches.map((branch) => (
+        <li key={branch}>
+          <a
+            href={mapsURL(`${business} ${branch}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>{branch}</span>
+            <span className="branch-map">
+              {t('Haritada aç')} <Symbol name="external" />
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     grid: (
@@ -150,7 +227,8 @@ export function StudentPanel({
   const route =
     raw === 'account'
       ? 'profile'
-      : !raw || ['login/student', 'login/admin', 'register'].includes(raw)
+      : !raw ||
+          ['login/student', 'login/admin', 'register', 'history'].includes(raw)
         ? 'overview'
         : raw;
   const params = new URLSearchParams(search);
@@ -290,6 +368,7 @@ export function StudentPanel({
               categories.find(([key]) => key === b.category)?.[1] ||
                 'Diğer avantajlar',
             )}
+            <Flags benefit={b} />
           </div>
           <h3>
             <a href={`#benefit/${b.id}`}>{b.business_name}</a>
@@ -307,6 +386,18 @@ export function StudentPanel({
       </article>
     );
   }
+  const today = istanbulToday();
+  const overviewItems =
+    route === 'overview'
+      ? (catalog.data?.benefits ?? []).filter((b) => b.status !== 'unavailable')
+      : [];
+  const freshItems = overviewItems
+    .filter((b) => benefitFlags(b, today).isNew)
+    .slice(0, 6);
+  const endingItems = overviewItems
+    .filter((b) => benefitFlags(b, today).daysLeft !== null)
+    .sort((a, b) => a.valid_until.localeCompare(b.valid_until))
+    .slice(0, 6);
   const list = route === 'favorites' ? favorites : catalog;
   function Cards({ featured = false }: { featured?: boolean }) {
     if (list.isPending) return <Empty title={t('Avantajlar yükleniyor…')} />;
@@ -569,6 +660,34 @@ export function StudentPanel({
                   ))}
                 </div>
               </section>
+              {freshItems.length > 0 && (
+                <section>
+                  <div className="section-heading">
+                    <h2>{t('Bu hafta eklenenler')}</h2>
+                    <a className="text-link" href="#discover">
+                      {t('Tümünü gör')}
+                      <Icon name="arrow" />
+                    </a>
+                  </div>
+                  <div className="benefit-grid">
+                    {freshItems.map((b) => (
+                      <Card key={b.id} benefit={b} />
+                    ))}
+                  </div>
+                </section>
+              )}
+              {endingItems.length > 0 && (
+                <section>
+                  <div className="section-heading">
+                    <h2>{t('Bitmek üzere, kaçırma.')}</h2>
+                  </div>
+                  <div className="benefit-grid">
+                    {endingItems.map((b) => (
+                      <Card key={b.id} benefit={b} />
+                    ))}
+                  </div>
+                </section>
+              )}
               {settings.data?.show_featured !== false && (
                 <section>
                   <div className="section-heading">
@@ -640,53 +759,16 @@ export function StudentPanel({
               </Heading>
               <Cards />
             </>
-          ) : route === 'history' ? (
-            <>
-              <Heading title={t('Kullanım Geçmişi')}>
-                {t('Doğrulanmış avantaj kullanımlarının yer alacağı bölüm.')}
-              </Heading>
-              <Empty title={t('Henüz doğrulanmış bir kullanım yok.')}>
-                {t(
-                  'Kod görüntülemek, bağlantı açmak veya QR göstermek kullanım onayı değildir. Bu işlemler kullanım kaydı oluşturmaz.',
-                )}
-              </Empty>
-            </>
           ) : route === 'profile' ? (
             <>
               <Heading title={t('Profil ve Hesap')}>
-                {t('Hesap bilgilerin ve oturumun.')}
+                {t('Hesabını, tercihlerini ve güvenliğini buradan yönet.')}
               </Heading>
-              <section className="surface student-profile">
-                <div className="avatar">{account.name.slice(0, 1)}</div>
-                <h2>{account.name}</h2>
-                <dl>
-                  <dt>{t('E-posta')}</dt>
-                  <dd>{account.email || t('E-postasız yönetici hesabı')}</dd>
-                  <dt>{t('Hesap durumu')}</dt>
-                  <dd>
-                    {account.status === 'active'
-                      ? t('Aktif')
-                      : t('İnceleme gerekiyor')}
-                  </dd>
-                  <dt>{t('Rol')}</dt>
-                  <dd>
-                    {account.role === 'admin' ? t('Yönetici') : t('Öğrenci')}
-                  </dd>
-                </dl>
-                <LanguageSetting />
-                {account.email && (
-                  <a className="text-link" href="#forgot-password">
-                    {t('Parolamı yenile')}
-                  </a>
-                )}
-              </section>
-              <section className="surface logout-card">
-                <div>
-                  <h2>{t('Oturum')}</h2>
-                  <p>{t('Bu cihazdaki oturumunu güvenle kapat.')}</p>
-                </div>
-                {logout}
-              </section>
+              <ProfilePage
+                account={account}
+                csrf={session.csrf_token}
+                logout={logout}
+              />
             </>
           ) : route === 'help' ? (
             <>
@@ -702,7 +784,7 @@ export function StudentPanel({
                     ],
                     [
                       'Kod veya QR görüntülediğimde kullanılmış sayılır mı?',
-                      'Hayır. Görüntüleme ve bağlantı açma kullanım onayı değildir; kullanım geçmişinde kayıt oluşturmaz.',
+                      'Hayır. Kodu veya QR kodunu görüntülemek ve bağlantıyı açmak kullanım sayılmaz; istediğin kadar bakabilirsin.',
                     ],
                     [
                       'Favorilerim nerede tutuluyor?',
@@ -754,6 +836,8 @@ export function StudentPanel({
               accountId={accountId}
               csrf={session.csrf_token}
               recordView={account.role === 'student'}
+              accountName={account.name}
+              platform={platform}
               favorite={(b) => <Favorite benefit={b} detail />}
             />
           ) : (
@@ -784,11 +868,15 @@ function BenefitDetail({
   favorite,
   csrf,
   recordView,
+  accountName,
+  platform,
 }: {
   id: string;
   accountId: string;
   csrf: string;
   recordView: boolean;
+  accountName: string;
+  platform: string;
   favorite: (b: Benefit) => ReactNode;
 }) {
   const detail = useQuery({
@@ -828,6 +916,7 @@ function BenefitDetail({
   }, [accountId, csrf, loadedId, recordView]);
   const [hint, setHint] = useState('');
   const [manualCopy, setManualCopy] = useState('');
+  const [checkout, setCheckout] = useState(false);
   const revealGeneration = useRef(0);
   const redemption = useMutation({
     mutationKey: ['student-redemption', accountId, id],
@@ -854,6 +943,7 @@ function BenefitDetail({
     const hide = () => {
       revealGeneration.current += 1;
       setPayload(null);
+      setCheckout(false);
       setManualCopy('');
       setHint('');
       reset();
@@ -869,6 +959,7 @@ function BenefitDetail({
   useEffect(() => {
     revealGeneration.current += 1;
     setPayload(null);
+    setCheckout(false);
     setManualCopy('');
   }, [detail.dataUpdatedAt, detail.errorUpdatedAt]);
   if (detail.isPending) return <Empty title={t('Avantaj yükleniyor…')} />;
@@ -947,6 +1038,7 @@ function BenefitDetail({
                   ? t(statusLabels[b.status])
                   : t('Kullanıma kapalı')}
               </span>
+              <Flags benefit={b} />
             </div>
             <h1 id="benefit-title">{b.title}</h1>
             {b.description && (
@@ -1034,7 +1126,7 @@ function BenefitDetail({
                     onFocus={(e) => e.target.select()}
                   />
                   <button
-                    className="btn btn-primary btn-full"
+                    className="btn btn-secondary btn-full"
                     onClick={() => void copy(validPayload.code!)}
                   >
                     {t('Kodu kopyala')}
@@ -1063,7 +1155,24 @@ function BenefitDetail({
               {validPayload.method === 'qr' && (
                 <QR content={validPayload.qr_content || ''} />
               )}
+              {validPayload.method !== 'link' && (
+                <button
+                  className="btn btn-primary btn-full checkout-open"
+                  onClick={() => setCheckout(true)}
+                >
+                  {t('Kasada göster')}
+                </button>
+              )}
             </div>
+          )}
+          {validPayload && checkout && (
+            <CheckoutScreen
+              benefit={b}
+              payload={validPayload}
+              accountName={accountName}
+              platform={platform}
+              onClose={() => setCheckout(false)}
+            />
           )}
           {redemption.isError && (
             <p role="alert" className="notice">
@@ -1118,10 +1227,27 @@ function BenefitDetail({
                 .map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>
-                    <dd>{value}</dd>
+                    <dd>
+                      {value === b.branches &&
+                      label === t('Geçerli şubeler') ? (
+                        <Branches business={b.business_name} value={value} />
+                      ) : (
+                        value
+                      )}
+                    </dd>
                   </div>
                 ))}
             </dl>
+            {!b.branches && b.business_name && (
+              <a
+                className="text-link"
+                href={mapsURL(b.business_name)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t('İşletmeyi haritada ara')} <Symbol name="external" />
+              </a>
+            )}
           </section>
           <small className="student-metadata">
             {t('İşletme kimliği: {id}', { id: b.business_id })}
@@ -1131,6 +1257,112 @@ function BenefitDetail({
     </>
   );
 }
+/**
+ * Full-screen view to hold up at the till: large code or QR, the student's
+ * name and a running clock so staff can see it is live, not a screenshot.
+ */
+function CheckoutScreen({
+  benefit: b,
+  payload,
+  accountName,
+  platform,
+  onClose,
+}: {
+  benefit: Benefit;
+  payload: Redemption;
+  accountName: string;
+  platform: string;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const el = ref.current;
+    el?.showModal();
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    // Keep the phone awake while the cashier looks; unsupported browsers just dim.
+    let lock: { release: () => Promise<void> } | undefined;
+    const wake = (
+      navigator as Navigator & {
+        wakeLock?: {
+          request: (
+            type: 'screen',
+          ) => Promise<{ release: () => Promise<void> }>;
+        };
+      }
+    ).wakeLock;
+    void wake
+      ?.request('screen')
+      .then((value) => {
+        lock = value;
+      })
+      .catch(() => {});
+    return () => {
+      window.clearInterval(timer);
+      void lock?.release().catch(() => {});
+      el?.close();
+      previous?.focus();
+    };
+  }, []);
+  const clock = new Intl.DateTimeFormat(locale(), {
+    dateStyle: 'long',
+    timeStyle: 'medium',
+    timeZone: 'Europe/Istanbul',
+  }).format(now);
+  return (
+    <dialog
+      ref={ref}
+      className="checkout-screen"
+      aria-label={t('Kasada göster')}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <header>
+        <strong>{platform}</strong>
+        <button className="btn btn-secondary" onClick={onClose}>
+          {t('Kapat')}
+        </button>
+      </header>
+      <div className="checkout-body">
+        <p className="checkout-business">{b.business_name}</p>
+        <h2>{b.perk || b.title}</h2>
+        <div className="checkout-payload">
+          {payload.method === 'code' && (
+            <output className="checkout-code">{payload.code}</output>
+          )}
+          {payload.method === 'qr' && <QR content={payload.qr_content || ''} />}
+          {payload.method === 'membership' && (
+            <output className="checkout-membership">
+              {payload.membership_label || t('Üyelik bilgisi tanımlanmadı.')}
+            </output>
+          )}
+        </div>
+        <dl className="checkout-holder">
+          <div>
+            <dt>{t('Öğrenci')}</dt>
+            <dd>{accountName}</dd>
+          </div>
+          <div>
+            <dt>
+              <span className="checkout-live" aria-hidden="true" />
+              {t('Canlı ekran')}
+            </dt>
+            <dd>
+              <time>{clock}</time>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <p className="checkout-note">
+        {t('Bu ekranı kasadaki görevliye göster.')}
+      </p>
+    </dialog>
+  );
+}
+
 function QR({ content }: { content: string }) {
   try {
     if (!content) throw new Error('empty');

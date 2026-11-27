@@ -193,4 +193,82 @@ export const student: Record<string, string> = {
     'Redemption QR code set by the business',
   'Tanımlı içerik QR koduna dönüştürülemedi. İşletmenin destek bilgileri üzerinden yardım alabilirsin.':
     'The content couldn’t be turned into a QR code. You can get help using the business’s support details.',
+  Yeni: 'New',
+  'Bugün son gün': 'Last day today',
+  'Yarın bitiyor': 'Ends tomorrow',
+  'Son {days} gün': '{days} days left',
+  'Bu hafta eklenenler': 'Added this week',
+  'Bitmek üzere, kaçırma.': "Ending soon, don't miss out.",
+  'Haritada aç': 'Open in maps',
+  'İşletmeyi haritada ara': 'Find the business on the map',
+  'Kasada göster': 'Show at checkout',
+  'Bu ekranı kasadaki görevliye göster.': 'Show this screen to the cashier.',
+  'Canlı ekran': 'Live screen',
+  'Kişisel verilerin': 'Your personal data',
+  'Hangi bilgilerinin neden saklandığını aydınlatma metninde okuyabilirsin.':
+    'Read the privacy notice to see which of your details are stored and why.',
+  'Aydınlatma metnini oku': 'Read the privacy notice',
+  'Hesabımı sil': 'Delete my account',
+  'Hesabın, favorilerin ve görüntüleme kayıtların kalıcı olarak silinir. Bu işlem geri alınamaz.':
+    "Your account, favorites and view records are permanently deleted. This can't be undone.",
+  'Hesabını silmek istediğine emin misin?':
+    'Are you sure you want to delete your account?',
+  'Daha sonra aynı okul e-postasıyla yeniden kayıt olabilirsin.':
+    'You can sign up again later with the same school email.',
+  'Onaylamak için parolanı yaz': 'Type your password to confirm',
+  'Hesabımı kalıcı olarak sil': 'Delete my account permanently',
+  'Hesap silinemedi. Bağlantını kontrol edip yeniden dene.':
+    "The account couldn't be deleted. Check your connection and try again.",
+  'Hayır. Kodu veya QR kodunu görüntülemek ve bağlantıyı açmak kullanım sayılmaz; istediğin kadar bakabilirsin.':
+    "No. Viewing the code or QR and opening the link don't count as using it; you can look as often as you like.",
+  'Hesabını, tercihlerini ve güvenliğini buradan yönet.':
+    'Manage your account, preferences and security here.',
+  'Hesap bilgileri': 'Account details',
+  Adın: 'Your name',
+  'Bu ad, “Kasada göster” ekranında da görünür.':
+    'This name also appears on the “Show at checkout” screen.',
+  'Adını düzenle': 'Edit your name',
+  'Adın güncellendi.': 'Your name has been updated.',
+  'Adın kaydedilemedi. Yeniden dene.':
+    "Your name couldn't be saved. Try again.",
+  '{date} tarihinden beri üye': 'Member since {date}',
+  Favori: 'Favorites',
+  'İncelenen avantaj': 'Benefits viewed',
+  Tercihler: 'Preferences',
+  Güvenlik: 'Security',
+  Parola: 'Password',
+  'Mevcut parolanla yeni bir parola belirle. Diğer cihazlardaki oturumların kapanır.':
+    "Set a new password using your current one. You'll be signed out on your other devices.",
+  'Parolayı değiştir': 'Change password',
+  'Mevcut parola': 'Current password',
+  'Yeni parola (tekrar)': 'New password (again)',
+  'Yeni parola {min}–128 karakter olmalı.':
+    'The new password must be {min}–128 characters.',
+  'Yeni parolalar eşleşmiyor.': "The new passwords don't match.",
+  '{min}–128 karakter. Boşluk ve Türkçe karakter kullanabilirsin.':
+    '{min}–128 characters. Spaces and Turkish characters are allowed.',
+  'Parolayı kaydet': 'Save password',
+  'Parola değiştirilemedi. Yeniden dene.':
+    "The password couldn't be changed. Try again.",
+  'Mevcut parolanı hatırlamıyor musun?':
+    "Don't remember your current password?",
+  'E-postayla yenile': 'Reset it by email',
+  'Bu cihaz': 'This device',
+  'Tüm cihazlar': 'All devices',
+  'Telefonunu kaybettiysen veya başka bir cihazda açık unuttuysan, hepsinden aynı anda çıkış yap.':
+    'If you lost your phone or left yourself signed in somewhere else, sign out everywhere at once.',
+  'Tüm cihazlardan çıkış yap': 'Sign out on all devices',
+  'Evet, hepsinden çık': 'Yes, sign out everywhere',
+  'Çıkış yapılıyor…': 'Signing out…',
+  'Oturumlar kapatılamadı. Yeniden dene.': "Couldn't sign you out. Try again.",
+  'Aydınlatma metni': 'Privacy notice',
+  'Verilerimi indir': 'Download my data',
+  'Hesap bilgilerin, favorilerin ve görüntüleme kayıtların tek bir dosya olarak iner.':
+    'Your account details, favorites and view records download as a single file.',
+  'Dosya hazırlanamadı. Bağlantını kontrol edip yeniden dene.':
+    "The file couldn't be prepared. Check your connection and try again.",
+  'Hazırlanıyor…': 'Preparing…',
+  Tema: 'Theme',
+  'Tema tercihin bu cihazda saklanır.':
+    'Your theme preference is saved on this device.',
 };

@@ -21,8 +21,6 @@ export const server: Record<string, string> = {
     'Too many attempts. Please try again later.',
   'Bu işlem için yönetici yetkisi gerekiyor.':
     'Administrator permission is required for this action.',
-  'Ad, okul e-posta adresi ve 7–15 karakterlik parola gerekiyor.':
-    'A name, school email, and a 7–15 character password are required.',
   'Yeni hesap kaydı şu anda kapalı.':
     'New account registration is currently closed.',
   'İstek alındı. Gelen kutunuzu kontrol edin; ileti ulaşmazsa doğrulama iletisini yeniden isteyin.':
@@ -39,7 +37,6 @@ export const server: Record<string, string> = {
   'Oturum kapatıldı.': 'Signed out.',
   'E-posta adresiniz doğrulandı. Yönetici onayınız tamamlandığında giriş yapabilirsiniz.':
     'Your email address is verified. You can sign in once administrator approval is complete.',
-  'Parola 7–15 karakter olmalıdır.': 'Password must be 7–15 characters.',
   'Parolanız yenilendi. Yeniden giriş yapın.':
     'Your password has been reset. Sign in again.',
   'Bağlantı geçersiz veya süresi dolmuş. Yeni bir ileti isteyin.':
@@ -158,4 +155,26 @@ export const server: Record<string, string> = {
   'QR içeriğini girin.': 'Enter the QR content.',
   'Üyelik kartı metnini girin.': 'Enter the membership card text.',
   'Geçerli bir kullanım yöntemi seçin.': 'Choose a valid redemption method.',
+  'E-posta adresiniz doğrulandı. Artık giriş yapabilirsiniz.':
+    'Your email address has been verified. You can sign in now.',
+  'Yönetici hesapları bu ekrandan silinemez.':
+    "Administrator accounts can't be deleted from this screen.",
+  'Parola hatalı.': 'Incorrect password.',
+  'Bu hesap yönetim kayıtlarına bağlı olduğu için silinemedi. Bir yöneticiyle iletişime geçin.':
+    "This account couldn't be deleted because it is linked to management records. Contact an administrator.",
+  'Hesabınız ve hesabınıza bağlı kayıtlar silindi.':
+    'Your account and the records linked to it have been deleted.',
+  'Ad, okul e-posta adresi ve 7–128 karakterlik parola gerekiyor.':
+    'A name, school email, and a 7–128 character password are required.',
+  'Parola 7–128 karakter olmalıdır.': 'Password must be 7–128 characters.',
+  'Ad 1–120 karakter olmalıdır.': 'Name must be 1–120 characters.',
+  'Yeni parola 7–128 karakter olmalıdır.':
+    'The new password must be 7–128 characters.',
+  'Yeni parola 8–128 karakter olmalıdır.':
+    'The new password must be 8–128 characters.',
+  'Mevcut parola hatalı.': 'The current password is incorrect.',
+  'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.':
+    "Your password has been changed. You've been signed out on your other devices.",
+  'Tüm cihazlardaki oturumların kapatıldı.':
+    "You've been signed out on all devices.",
 };

@@ -420,3 +420,46 @@ textarea {
 .language-setting .form-error {
   color: var(--red);
 }
+.privacy-consent {
+  margin: 14px 0 4px;
+}
+.privacy-consent input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--red);
+}
+.privacy-consent a {
+  color: var(--red);
+  font-weight: 600;
+}
+.privacy-page .foundation-header {
+  justify-content: space-between;
+}
+.privacy-card {
+  max-width: 760px;
+  text-align: left;
+}
+.privacy-card h2 {
+  margin: 26px 0 8px;
+  font-size: 17px;
+}
+.privacy-card :is(p, li) {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.privacy-card ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.privacy-note {
+  margin-top: 22px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--pink);
+}
+.landing-footer {
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
