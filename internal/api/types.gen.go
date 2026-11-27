@@ -328,6 +328,51 @@ func (e BusinessWritePartnershipStatus) Valid() bool {
 	}
 }
 
+// Defines values for CalendarEventKind.
+const (
+	CalendarEventKindAgreementEnd   CalendarEventKind = "agreement_end"
+	CalendarEventKindAgreementStart CalendarEventKind = "agreement_start"
+	CalendarEventKindMeeting        CalendarEventKind = "meeting"
+	CalendarEventKindOther          CalendarEventKind = "other"
+)
+
+// Valid indicates whether the value is a known member of the CalendarEventKind enum.
+func (e CalendarEventKind) Valid() bool {
+	switch e {
+	case CalendarEventKindAgreementEnd:
+		return true
+	case CalendarEventKindAgreementStart:
+		return true
+	case CalendarEventKindMeeting:
+		return true
+	case CalendarEventKindOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CalendarMilestoneKind.
+const (
+	BenefitEnd      CalendarMilestoneKind = "benefit_end"
+	BenefitStart    CalendarMilestoneKind = "benefit_start"
+	BusinessContact CalendarMilestoneKind = "business_contact"
+)
+
+// Valid indicates whether the value is a known member of the CalendarMilestoneKind enum.
+func (e CalendarMilestoneKind) Valid() bool {
+	switch e {
+	case BenefitEnd:
+		return true
+	case BenefitStart:
+		return true
+	case BusinessContact:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOk          HealthStatus = "ok"
@@ -340,6 +385,24 @@ func (e HealthStatus) Valid() bool {
 	case HealthStatusOk:
 		return true
 	case HealthStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Language.
+const (
+	En Language = "en"
+	Tr Language = "tr"
+)
+
+// Valid indicates whether the value is a known member of the Language enum.
+func (e Language) Valid() bool {
+	switch e {
+	case En:
+		return true
+	case Tr:
 		return true
 	default:
 		return false
@@ -522,12 +585,15 @@ type Account struct {
 	EligibilityStatus AccountEligibilityStatus `json:"eligibility_status"`
 
 	// Email Empty for an operator account; no fabricated email.
-	Email         string        `json:"email"`
-	EmailVerified bool          `json:"email_verified"`
-	Id            string        `json:"id"`
-	Name          string        `json:"name"`
-	Role          AccountRole   `json:"role"`
-	Status        AccountStatus `json:"status"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
+	Id            string `json:"id"`
+
+	// Language Interface language.
+	Language Language      `json:"language"`
+	Name     string        `json:"name"`
+	Role     AccountRole   `json:"role"`
+	Status   AccountStatus `json:"status"`
 
 	// Username Operator login name; empty for school email accounts.
 	Username string `json:"username"`
@@ -779,6 +845,81 @@ type BusinessWriteCategory string
 // BusinessWritePartnershipStatus defines model for BusinessWrite.PartnershipStatus.
 type BusinessWritePartnershipStatus string
 
+// CalendarDeleteRequest defines model for CalendarDeleteRequest.
+type CalendarDeleteRequest struct {
+	Revision int `json:"revision"`
+}
+
+// CalendarDeleteResponse defines model for CalendarDeleteResponse.
+type CalendarDeleteResponse struct {
+	Deleted bool `json:"deleted"`
+}
+
+// CalendarEvent defines model for CalendarEvent.
+type CalendarEvent struct {
+	BusinessId   string            `json:"business_id"`
+	BusinessName string            `json:"business_name"`
+	CreatedAt    time.Time         `json:"created_at"`
+	EndTime      string            `json:"end_time"`
+	EventDate    string            `json:"event_date"`
+	Id           string            `json:"id"`
+	Kind         CalendarEventKind `json:"kind"`
+	Location     string            `json:"location"`
+	Notes        string            `json:"notes"`
+	Revision     int               `json:"revision"`
+	StartTime    string            `json:"start_time"`
+	Title        string            `json:"title"`
+	UpdatedAt    time.Time         `json:"updated_at"`
+}
+
+// CalendarEventKind defines model for CalendarEventKind.
+type CalendarEventKind string
+
+// CalendarEventResponse defines model for CalendarEventResponse.
+type CalendarEventResponse struct {
+	Event CalendarEvent `json:"event"`
+}
+
+// CalendarEventWrite defines model for CalendarEventWrite.
+type CalendarEventWrite struct {
+	// BusinessId Business uuid or empty string.
+	BusinessId string `json:"business_id"`
+
+	// EndTime HH:MM not before start_time, or empty.
+	EndTime   string            `json:"end_time"`
+	EventDate string            `json:"event_date"`
+	Kind      CalendarEventKind `json:"kind"`
+	Location  string            `json:"location"`
+	Notes     string            `json:"notes"`
+	Revision  int               `json:"revision"`
+
+	// StartTime HH:MM (Europe/Istanbul) or empty for an all-day event.
+	StartTime string `json:"start_time"`
+	Title     string `json:"title"`
+}
+
+// CalendarMilestone defines model for CalendarMilestone.
+type CalendarMilestone struct {
+	BusinessName  string                `json:"business_name"`
+	Kind          CalendarMilestoneKind `json:"kind"`
+	MilestoneDate string                `json:"milestone_date"`
+	RecordId      string                `json:"record_id"`
+
+	// Status Benefit publication status or business partnership status.
+	Status string `json:"status"`
+	Title  string `json:"title"`
+}
+
+// CalendarMilestoneKind defines model for CalendarMilestone.Kind.
+type CalendarMilestoneKind string
+
+// CalendarResponse defines model for CalendarResponse.
+type CalendarResponse struct {
+	Events     []CalendarEvent     `json:"events"`
+	Milestones []CalendarMilestone `json:"milestones"`
+	Truncated  bool                `json:"truncated"`
+}
+
 // EmailRequest defines model for EmailRequest.
 type EmailRequest struct {
 	Email string `json:"email"`
@@ -800,6 +941,15 @@ type Health struct {
 
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
+
+// Language Interface language.
+type Language string
+
+// LanguageRequest defines model for LanguageRequest.
+type LanguageRequest struct {
+	// Language Interface language.
+	Language Language `json:"language"`
+}
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
@@ -978,9 +1128,12 @@ type PublishBenefitRequestConditionsReviewed bool
 
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
-	Email    string `json:"email"`
-	Name     string `json:"name"`
-	Password string `json:"password"`
+	Email string `json:"email"`
+
+	// Language Interface language.
+	Language *Language `json:"language,omitempty"`
+	Name     string    `json:"name"`
+	Password string    `json:"password"`
 }
 
 // ResetPasswordRequest defines model for ResetPasswordRequest.
@@ -1171,6 +1324,24 @@ type PutBusinessParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// GetAdminCalendarParams defines parameters for GetAdminCalendar.
+type GetAdminCalendarParams struct {
+	From  string `form:"from" json:"from"`
+	Until string `form:"until" json:"until"`
+}
+
+// PutCalendarEventParams defines parameters for PutCalendarEvent.
+type PutCalendarEventParams struct {
+	Origin     string `json:"Origin"`
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// DeleteCalendarEventParams defines parameters for DeleteCalendarEvent.
+type DeleteCalendarEventParams struct {
+	Origin     string `json:"Origin"`
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // UpdateAdminSettingsParams defines parameters for UpdateAdminSettings.
 type UpdateAdminSettingsParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -1183,6 +1354,11 @@ type AdminLoginParams struct {
 
 // ForgotPasswordParams defines parameters for ForgotPassword.
 type ForgotPasswordParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// SetLanguageParams defines parameters for SetLanguage.
+type SetLanguageParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -1248,6 +1424,12 @@ type SuspendBenefitJSONRequestBody = SuspendBenefitRequest
 // PutBusinessJSONRequestBody defines body for PutBusiness for application/json ContentType.
 type PutBusinessJSONRequestBody = BusinessWrite
 
+// PutCalendarEventJSONRequestBody defines body for PutCalendarEvent for application/json ContentType.
+type PutCalendarEventJSONRequestBody = CalendarEventWrite
+
+// DeleteCalendarEventJSONRequestBody defines body for DeleteCalendarEvent for application/json ContentType.
+type DeleteCalendarEventJSONRequestBody = CalendarDeleteRequest
+
 // UpdateAdminSettingsJSONRequestBody defines body for UpdateAdminSettings for application/json ContentType.
 type UpdateAdminSettingsJSONRequestBody = PlatformSettingsWrite
 
@@ -1256,6 +1438,9 @@ type AdminLoginJSONRequestBody = AdminLoginRequest
 
 // ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
 type ForgotPasswordJSONRequestBody = EmailRequest
+
+// SetLanguageJSONRequestBody defines body for SetLanguage for application/json ContentType.
+type SetLanguageJSONRequestBody = LanguageRequest
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest

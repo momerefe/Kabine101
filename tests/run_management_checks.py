@@ -159,9 +159,9 @@ def main():
         dev.evaluate("document.querySelector('form.auth-form').requestSubmit()")
         present('#desktop-nav')
         present('#desktop-nav a[href="#admin/benefits"][aria-current="page"]')
-        sections = ('overview','partners','benefits','students','usage','analytics','users','audit','settings')
+        sections = ('overview','partners','calendar','benefits','students','usage','analytics','users','audit','settings')
         tabs = {'businesses':'İşletmeler','benefits':'Tüm avantajlar','published':'Yayındakiler','archived':'Süresi dolan / askıdaki'}
-        assert dev.evaluate("document.querySelectorAll('#desktop-nav a').length===9")
+        assert dev.evaluate("document.querySelectorAll('#desktop-nav a').length===10")
         for width in (320,390,1440):
             viewport(width)
             for section in sections:

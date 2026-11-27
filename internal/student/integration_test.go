@@ -30,7 +30,7 @@ import (
 )
 
 const testOrigin = "http://127.0.0.1:5173"
-const testPassword = "Management synthetic password 2026!"
+const testPassword = "Mgmt-test 2026!"
 
 type discardMailer struct{}
 

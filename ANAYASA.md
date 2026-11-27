@@ -54,7 +54,7 @@ Kategoriler: restoranlar ve kafeler, giyim ve moda, teknoloji, spor ve fitness, 
 
 ## 4 Yönetici kapsamı
 
-Proje sahibinin 22 Ekim 2026 isteğiyle işletme detayları, avantaj yönetimi, yayımlanmış avantajlar ve süresi dolan/askıdaki kayıtlar **Sponsorluk Yönetimi** çatısında birleştirilir. Sol menü 9 ana bölümden oluşur; sponsorluk alanında İşletmeler, Tüm avantajlar, Yayındakiler ve Süresi dolan / askıdaki görünümleri bulunur. Mevcut bağlantılar aynı alanın ilgili görünümünü açar. Bir bölümün bulunması, arkasında doğrulanmamış bir hizmetin var olduğu anlamına gelmez.
+Proje sahibinin 22 Ekim 2026 isteğiyle işletme detayları, avantaj yönetimi, yayımlanmış avantajlar ve süresi dolan/askıdaki kayıtlar **Sponsorluk Yönetimi** çatısında birleştirilir. Sol menü 10 ana bölümden oluşur (27 Kasım 2026'da proje sahibinin isteğiyle yöneticiye özel **Takvim** eklendi); sponsorluk alanında İşletmeler, Tüm avantajlar, Yayındakiler ve Süresi dolan / askıdaki görünümleri bulunur. Mevcut bağlantılar aynı alanın ilgili görünümünü açar. Bir bölümün bulunması, arkasında doğrulanmamış bir hizmetin var olduğu anlamına gelmez.
 
 | Bölüm | Sınır ve sorumluluk |
 | --- | --- |
@@ -146,7 +146,7 @@ Aşağıdaki temel önceki değerlendirmeyi kaydeder. Geliştirmeyi başlatma ta
 
 SQLite tüm uygulama için alternatif olarak mimari aşamada değerlendirilebilir. PostgreSQL seçilirse yalnızca ayarlar için ikinci SQLite veritabanı eklenmez. Veri katmanı seçiminin sürücü ve sorgulara etkisi değerlendirilmeden değişiklik yapılmaz.
 
-Zustand, i18next, CEL, çok kurumlu RLS, ayrı worker/scheduler, genel outbox altyapısı, MinIO, kapsamlı karantina/tarama sistemi, native Android/iOS ve gelişmiş kullanım doğrulaması başlangıç paketine dahil değildir. İlgili ihtiyaç doğarsa ayrı değerlendirilir. Ertelenen bir araç, gerekli güvenlik kontrolünü veya güvenilir hata yönetimini erteleme gerekçesi olamaz.
+Zustand, i18next (Türkçe/İngilizce arayüz, 27 Kasım 2026'da kütüphanesiz küçük bir sözlük modülüyle eklendi), CEL, çok kurumlu RLS, ayrı worker/scheduler, genel outbox altyapısı, MinIO, kapsamlı karantina/tarama sistemi, native Android/iOS ve gelişmiş kullanım doğrulaması başlangıç paketine dahil değildir. İlgili ihtiyaç doğarsa ayrı değerlendirilir. Ertelenen bir araç, gerekli güvenlik kontrolünü veya güvenilir hata yönetimini erteleme gerekçesi olamaz.
 
 ## 10 Tamamlanma ve bakım kuralları
 

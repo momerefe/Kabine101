@@ -7,4 +7,4 @@ import "embed"
 //go:embed migrations/*.sql
 var Migrations embed.FS
 
-const SchemaVersion = 8
+const SchemaVersion = 10

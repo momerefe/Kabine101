@@ -91,7 +91,8 @@ LEFT JOIN accounts actor ON actor.id=e.actor_id
 LEFT JOIN businesses b ON e.entity_type='business' AND b.id=e.entity_id
 LEFT JOIN benefits v ON e.entity_type='benefit' AND v.id=e.entity_id
 LEFT JOIN accounts target ON e.entity_type='account' AND target.id=e.entity_id
-WHERE ($1::text='' OR strpos(lower(e.action||' '||coalesce(actor.name,'Sistem')||' '||coalesce(b.name,v.title,target.name,'')),lower($1::text))>0)
+LEFT JOIN calendar_events cal ON e.entity_type='calendar_event' AND cal.id=e.entity_id
+WHERE ($1::text='' OR strpos(lower(e.action||' '||coalesce(actor.name,'Sistem')||' '||coalesce(b.name,v.title,target.name,cal.title,'')),lower($1::text))>0)
 AND ($2::text='' OR e.action=$2::text)
 AND ($3::date IS NULL OR e.created_at >= ($3::date::timestamp AT TIME ZONE 'Europe/Istanbul'))
 AND ($4::date IS NULL OR e.created_at < (($4::date+1)::timestamp AT TIME ZONE 'Europe/Istanbul'))
@@ -118,13 +119,14 @@ func (q *Queries) ManagementAuditCount(ctx context.Context, arg ManagementAuditC
 
 const managementAuditList = `-- name: ManagementAuditList :many
 SELECT e.id::text AS id,e.action,coalesce(actor.name,'Sistem')::text AS actor_name,e.entity_type,
- coalesce(e.entity_id::text,'')::text AS entity_id,coalesce(b.name,v.title,target.name,'')::text AS entity_label,e.created_at
+ coalesce(e.entity_id::text,'')::text AS entity_id,coalesce(b.name,v.title,target.name,cal.title,'')::text AS entity_label,e.created_at
 FROM audit_events e
 LEFT JOIN accounts actor ON actor.id=e.actor_id
 LEFT JOIN businesses b ON e.entity_type='business' AND b.id=e.entity_id
 LEFT JOIN benefits v ON e.entity_type='benefit' AND v.id=e.entity_id
 LEFT JOIN accounts target ON e.entity_type='account' AND target.id=e.entity_id
-WHERE ($1::text='' OR strpos(lower(e.action||' '||coalesce(actor.name,'Sistem')||' '||coalesce(b.name,v.title,target.name,'')),lower($1::text))>0)
+LEFT JOIN calendar_events cal ON e.entity_type='calendar_event' AND cal.id=e.entity_id
+WHERE ($1::text='' OR strpos(lower(e.action||' '||coalesce(actor.name,'Sistem')||' '||coalesce(b.name,v.title,target.name,cal.title,'')),lower($1::text))>0)
 AND ($2::text='' OR e.action=$2::text)
 AND ($3::date IS NULL OR e.created_at >= ($3::date::timestamp AT TIME ZONE 'Europe/Istanbul'))
 AND ($4::date IS NULL OR e.created_at < (($4::date+1)::timestamp AT TIME ZONE 'Europe/Istanbul'))

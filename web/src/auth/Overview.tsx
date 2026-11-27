@@ -5,12 +5,13 @@ import { api } from '../api/client';
 import type { components } from '../api/schema.gen';
 import '../overview.css';
 import { auditActionLabels } from './AdminTools';
+import { t, locale } from '../i18n';
 
 type OverviewData = components['schemas']['OverviewResponse'];
 class OverviewAccessError extends Error {}
-const number = (value: number) => value.toLocaleString('tr-TR');
+const number = (value: number) => value.toLocaleString(locale());
 function timestamp(value: string, dateOnly = false) {
-  return new Intl.DateTimeFormat('tr-TR', {
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: 'medium',
     ...(!dateOnly ? { timeStyle: 'short' as const } : {}),
     timeZone: 'Europe/Istanbul',
@@ -32,11 +33,11 @@ export function Overview({ accountId }: { accountId: string }) {
       });
       if (response.status === 401 || response.status === 403)
         throw new OverviewAccessError(
-          'Yönetici erişimin doğrulanamadı. Oturumunu kontrol et.',
+          t('Yönetici erişimin doğrulanamadı. Oturumunu kontrol et.'),
         );
       if (error || !data)
         throw new Error(
-          'Genel bakış alınamadı. Bağlantını kontrol edip yeniden dene.',
+          t('Genel bakış alınamadı. Bağlantını kontrol edip yeniden dene.'),
         );
       return data;
     },
@@ -67,14 +68,18 @@ export function Overview({ accountId }: { accountId: string }) {
     <div className="overview">
       <div className="overview-intro">
         <div>
-          <p>İş ortaklıkları, avantajlar ve öğrenci başvuruları tek bakışta.</p>
+          <p>
+            {t(
+              'İş ortaklıkları, avantajlar ve öğrenci başvuruları tek bakışta.',
+            )}
+          </p>
           {data && (
             <p className="overview-updated">
-              Son güncelleme:{' '}
+              {t('Son güncelleme:')}{' '}
               <time dateTime={data.generated_at}>
                 {timestamp(data.generated_at)}
               </time>{' '}
-              · İstanbul
+              · {t('İstanbul')}
             </p>
           )}
         </div>
@@ -84,10 +89,10 @@ export function Overview({ accountId }: { accountId: string }) {
           onClick={() => void overview.refetch()}
         >
           {overview.isFetching ? (
-            'Yenileniyor…'
+            t('Yenileniyor…')
           ) : (
             <>
-              <Symbol name="refresh" /> Verileri yenile
+              <Symbol name="refresh" /> {t('Verileri yenile')}
             </>
           )}
         </button>
@@ -95,16 +100,20 @@ export function Overview({ accountId }: { accountId: string }) {
       {overview.isError && (
         <div className="overview-warning" role="alert">
           {accessDenied
-            ? 'Yönetici erişimin doğrulanamadı. Oturumunu kontrol edip yeniden dene.'
+            ? t(
+                'Yönetici erişimin doğrulanamadı. Oturumunu kontrol edip yeniden dene.',
+              )
             : data
-              ? 'Veriler yenilenemedi. Son alınan bilgiler gösteriliyor.'
-              : 'Genel bakış alınamadı. Bağlantını kontrol edip yeniden dene.'}
+              ? t('Veriler yenilenemedi. Son alınan bilgiler gösteriliyor.')
+              : t(
+                  'Genel bakış alınamadı. Bağlantını kontrol edip yeniden dene.',
+                )}
           {!data && (
             <button
               className="text-link"
               onClick={() => void overview.refetch()}
             >
-              Yeniden dene <Symbol name="right" />
+              {t('Yeniden dene')} <Symbol name="right" />
             </button>
           )}
         </div>
@@ -114,8 +123,8 @@ export function Overview({ accountId }: { accountId: string }) {
           <span className="overview-loading-mark" aria-hidden="true">
             <Symbol name="grid" />
           </span>
-          <h2>Genel bakış hazırlanıyor</h2>
-          <p>Güncel kayıtlar yükleniyor…</p>
+          <h2>{t('Genel bakış hazırlanıyor')}</h2>
+          <p>{t('Güncel kayıtlar yükleniyor…')}</p>
         </div>
       )}
       {data && <OverviewContent data={data} />}
@@ -126,40 +135,48 @@ export function Overview({ accountId }: { accountId: string }) {
 function OverviewContent({ data: d }: { data: OverviewData }) {
   const metrics = [
     {
-      label: 'Toplam işletme',
+      label: t('Toplam işletme'),
       value: d.businesses.total,
-      caption: `${number(d.businesses.active)} aktif iş ortaklığı`,
+      caption: t('{count} aktif iş ortaklığı', {
+        count: number(d.businesses.active),
+      }),
       href: '#admin/businesses',
       icon: <Symbol name="document" />,
     },
     {
-      label: 'Aktif avantaj',
+      label: t('Aktif avantaj'),
       value: d.benefits.active,
-      caption: `${number(d.benefits.total)} avantaj kaydı içinde`,
+      caption: t('{count} avantaj kaydı içinde', {
+        count: number(d.benefits.total),
+      }),
       href: '#admin/benefits?status=active',
       icon: <Symbol name="tag" />,
     },
     {
-      label: 'Aktif öğrenci',
+      label: t('Aktif öğrenci'),
       value: d.students.active,
-      caption: `${number(d.students.total)} öğrenci hesabı içinde`,
+      caption: t('{count} öğrenci hesabı içinde', {
+        count: number(d.students.total),
+      }),
       href: '#admin/students',
       icon: <Symbol name="user" />,
     },
     {
-      label: 'Onay bekleyen başvuru',
+      label: t('Onay bekleyen başvuru'),
       value: d.students.pending_review,
-      caption: `${number(d.students.review_ready)} başvurunun e-postası doğrulandı`,
+      caption: t('{count} başvurunun e-postası doğrulandı', {
+        count: number(d.students.review_ready),
+      }),
       href: '#admin/students',
       icon: <Symbol name="check" />,
     },
   ];
   const statuses = [
-    ['Aktif', d.benefits.active, 'active'],
-    ['Yakında başlayacak', d.benefits.scheduled, 'scheduled'],
-    ['Taslak', d.benefits.draft, 'draft'],
-    ['Süresi dolmuş', d.benefits.expired, 'expired'],
-    ['Askıda', d.benefits.suspended, 'suspended'],
+    [t('Aktif'), d.benefits.active, 'active'],
+    [t('Yakında başlayacak'), d.benefits.scheduled, 'scheduled'],
+    [t('Taslak'), d.benefits.draft, 'draft'],
+    [t('Süresi dolmuş'), d.benefits.expired, 'expired'],
+    [t('Askıda'), d.benefits.suspended, 'suspended'],
   ] as const;
   return (
     <>
@@ -184,8 +201,8 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
         <section className="overview-panel surface">
           <div className="overview-panel-heading">
             <div>
-              <p className="overview-eyebrow">SIRADAKİ ADIMLAR</p>
-              <h2>İlgi bekleyenler</h2>
+              <p className="overview-eyebrow">{t('SIRADAKİ ADIMLAR')}</p>
+              <h2>{t('İlgi bekleyenler')}</h2>
             </div>
             <span className="overview-panel-symbol" aria-hidden="true">
               <Symbol name="external" />
@@ -196,10 +213,11 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               <Symbol name="check" />
             </span>
             <span>
-              <strong>Öğrenci başvurularını incele</strong>
+              <strong>{t('Öğrenci başvurularını incele')}</strong>
               <small>
-                {number(d.students.review_ready)} başvurunun e-postası
-                doğrulandı.
+                {t('{count} başvurunun e-postası doğrulandı.', {
+                  count: number(d.students.review_ready),
+                })}
               </small>
             </span>
             <b>{number(d.students.pending_review)}</b>
@@ -212,8 +230,8 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               <Symbol name="tag" />
             </span>
             <span>
-              <strong>Avantaj taslaklarını tamamla</strong>
-              <small>Koşulları gözden geçir, yayına hazırla.</small>
+              <strong>{t('Avantaj taslaklarını tamamla')}</strong>
+              <small>{t('Koşulları gözden geçir, yayına hazırla.')}</small>
             </span>
             <b>{number(d.benefits.draft)}</b>
             <span aria-hidden="true">
@@ -235,8 +253,10 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
               <Symbol name="clock" />
             </span>
             <span>
-              <strong>Yaklaşan bitişleri kontrol et</strong>
-              <small>Bugün dahil 7 gün içinde bitecek aktif avantajlar.</small>
+              <strong>{t('Yaklaşan bitişleri kontrol et')}</strong>
+              <small>
+                {t('Bugün dahil 7 gün içinde bitecek aktif avantajlar.')}
+              </small>
             </span>
             <b>{number(d.benefits.ending_soon)}</b>
             <span aria-hidden="true">
@@ -244,24 +264,25 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             </span>
           </a>
           <p className="overview-footnote">
-            {number(d.students.pending_email)} öğrenci hesabında e-posta
-            doğrulaması bekleniyor. Bu hesaplar onay bekleyen başvurularla
-            örtüşebilir.
+            {t(
+              '{count} öğrenci hesabında e-posta doğrulaması bekleniyor. Bu hesaplar onay bekleyen başvurularla örtüşebilir.',
+              { count: number(d.students.pending_email) },
+            )}
           </p>
         </section>
         <section className="overview-panel surface">
           <div className="overview-panel-heading">
             <div>
-              <p className="overview-eyebrow">AVANTAJLAR</p>
-              <h2>Durum dağılımı</h2>
+              <p className="overview-eyebrow">{t('AVANTAJLAR')}</p>
+              <h2>{t('Durum dağılımı')}</h2>
             </div>
             <a className="text-link" href="#admin/benefits">
-              Tümü <Symbol name="right" />
+              {t('Tümü')} <Symbol name="right" />
             </a>
           </div>
           {d.benefits.total === 0 ? (
             <p className="overview-empty">
-              Henüz avantaj kaydı yok. İlk avantajını ekleyerek başla.
+              {t('Henüz avantaj kaydı yok. İlk avantajını ekleyerek başla.')}
             </p>
           ) : (
             <div className="overview-bars">
@@ -287,32 +308,34 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             </div>
           )}
           <p className="overview-footnote">
-            {number(d.benefits.published)} yayımlanmış avantaj · Aktif, yakında
-            başlayacak ve süresi dolmuş kayıtları kapsar.
+            {t(
+              '{count} yayımlanmış avantaj · Aktif, yakında başlayacak ve süresi dolmuş kayıtları kapsar.',
+              { count: number(d.benefits.published) },
+            )}
           </p>
         </section>
       </div>
       <section className="overview-partnership surface">
         <div>
-          <p className="overview-eyebrow">İŞ ORTAKLIKLARI</p>
-          <h2>Birlikte büyüyen ağ</h2>
+          <p className="overview-eyebrow">{t('İŞ ORTAKLIKLARI')}</p>
+          <h2>{t('Birlikte büyüyen ağ')}</h2>
         </div>
         <dl>
           <div>
-            <dt>Aktif</dt>
+            <dt>{t('Aktif')}</dt>
             <dd>{number(d.businesses.active)}</dd>
           </div>
           <div>
-            <dt>Görüşme sürecinde</dt>
+            <dt>{t('Görüşme sürecinde')}</dt>
             <dd>{number(d.businesses.in_progress)}</dd>
           </div>
           <div>
-            <dt>Sonlandırılmış</dt>
+            <dt>{t('Sonlandırılmış')}</dt>
             <dd>{number(d.businesses.ended)}</dd>
           </div>
         </dl>
         <a className="text-link" href="#admin/partners">
-          İş ortaklıklarına git <Symbol name="right" />
+          {t('İş ortaklıklarına git')} <Symbol name="right" />
         </a>
       </section>
       <div className="overview-columns overview-bottom">
@@ -323,8 +346,8 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
         >
           <div className="overview-panel-heading">
             <div>
-              <p className="overview-eyebrow">ÖNÜMÜZDEKİ 7 GÜN</p>
-              <h2>Yakında sona erecekler</h2>
+              <p className="overview-eyebrow">{t('ÖNÜMÜZDEKİ 7 GÜN')}</p>
+              <h2>{t('Yakında sona erecekler')}</h2>
             </div>
             <span className="overview-count">
               {number(d.benefits.ending_soon)}
@@ -349,26 +372,28 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             </ul>
           ) : (
             <p className="overview-empty">
-              Önümüzdeki 7 gün içinde sona erecek aktif avantaj bulunmuyor.
+              {t(
+                'Önümüzdeki 7 gün içinde sona erecek aktif avantaj bulunmuyor.',
+              )}
             </p>
           )}
           {d.benefits.ending_soon > d.expiring_benefits.length && (
             <p className="overview-footnote">
-              Bitiş tarihine göre ilk 5 kayıt gösteriliyor.
+              {t('Bitiş tarihine göre ilk 5 kayıt gösteriliyor.')}
             </p>
           )}
           <a
             className="text-link overview-list-footer"
             href="#admin/benefits?status=active"
           >
-            Aktif avantajları yönet <Symbol name="right" />
+            {t('Aktif avantajları yönet')} <Symbol name="right" />
           </a>
         </section>
         <section className="overview-panel surface">
           <div className="overview-panel-heading">
             <div>
-              <p className="overview-eyebrow">SON HAREKETLER</p>
-              <h2>Yönetimden güncellemeler</h2>
+              <p className="overview-eyebrow">{t('SON HAREKETLER')}</p>
+              <h2>{t('Yönetimden güncellemeler')}</h2>
             </div>
             <span className="overview-panel-symbol" aria-hidden="true">
               <Symbol name="menu" />
@@ -381,9 +406,11 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
                   <span className="overview-activity-dot" aria-hidden="true" />
                   <div>
                     <strong>
-                      {actionLabels[a.action] || 'Yönetim kaydı güncellendi'}
+                      {actionLabels[a.action]
+                        ? t(actionLabels[a.action])
+                        : t('Yönetim kaydı güncellendi')}
                     </strong>
-                    <p>{a.entity_label || 'Kayıt artık mevcut değil'}</p>
+                    <p>{a.entity_label || t('Kayıt artık mevcut değil')}</p>
                     <small>
                       {a.actor_name} ·{' '}
                       <time dateTime={a.created_at}>
@@ -396,7 +423,7 @@ function OverviewContent({ data: d }: { data: OverviewData }) {
             </ol>
           ) : (
             <p className="overview-empty">
-              Henüz yönetim hareketi yok. Yeni işlemler burada görünecek.
+              {t('Henüz yönetim hareketi yok. Yeni işlemler burada görünecek.')}
             </p>
           )}
         </section>

@@ -91,7 +91,7 @@ func (q *Queries) CountActiveAdmins(ctx context.Context, schoolDomain string) (i
 
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO accounts (name,email,password_hash,role,status,eligibility_status)
-VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username
+VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language
 `
 
 type CreateAccountParams struct {
@@ -125,6 +125,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (A
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
 }
@@ -152,7 +153,7 @@ func (q *Queries) CreateAccountToken(ctx context.Context, arg CreateAccountToken
 
 const createOperator = `-- name: CreateOperator :one
 INSERT INTO accounts (name,username,password_hash,role,status,eligibility_status)
-VALUES ($1,$2,$3,'admin','active','approved') RETURNING id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username
+VALUES ($1,$2,$3,'admin','active','approved') RETURNING id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language
 `
 
 type CreateOperatorParams struct {
@@ -176,6 +177,7 @@ func (q *Queries) CreateOperator(ctx context.Context, arg CreateOperatorParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
 }
@@ -205,7 +207,7 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 }
 
 const findAccountByEmail = `-- name: FindAccountByEmail :one
-SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username FROM accounts WHERE email = $1
+SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language FROM accounts WHERE email = $1
 `
 
 func (q *Queries) FindAccountByEmail(ctx context.Context, email pgtype.Text) (Account, error) {
@@ -223,12 +225,13 @@ func (q *Queries) FindAccountByEmail(ctx context.Context, email pgtype.Text) (Ac
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
 }
 
 const findAccountByID = `-- name: FindAccountByID :one
-SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username FROM accounts WHERE id = $1
+SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language FROM accounts WHERE id = $1
 `
 
 func (q *Queries) FindAccountByID(ctx context.Context, id pgtype.UUID) (Account, error) {
@@ -246,12 +249,13 @@ func (q *Queries) FindAccountByID(ctx context.Context, id pgtype.UUID) (Account,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
 }
 
 const findAccountByUsername = `-- name: FindAccountByUsername :one
-SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username FROM accounts WHERE lower(username) = lower($1::text)
+SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language FROM accounts WHERE lower(username) = lower($1::text)
 `
 
 func (q *Queries) FindAccountByUsername(ctx context.Context, username string) (Account, error) {
@@ -269,6 +273,7 @@ func (q *Queries) FindAccountByUsername(ctx context.Context, username string) (A
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
 }
@@ -342,7 +347,7 @@ func (q *Queries) InvalidateAccountTokens(ctx context.Context, arg InvalidateAcc
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username FROM accounts
+SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language FROM accounts
 WHERE ($1::text='' OR strpos(lower(name||' '||coalesce(email,'')||' '||coalesce(username,'')),lower($1::text))>0)
 AND ($2::text='' OR role=$2::text)
 AND ($3::text='' OR status=$3::text)
@@ -383,6 +388,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Username,
+			&i.Language,
 		); err != nil {
 			return nil, err
 		}
@@ -395,7 +401,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 }
 
 const lockAccount = `-- name: LockAccount :one
-SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username FROM accounts WHERE id = $1 FOR UPDATE
+SELECT id, name, email, password_hash, role, status, email_verified_at, eligibility_status, created_at, updated_at, username, language FROM accounts WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockAccount(ctx context.Context, id pgtype.UUID) (Account, error) {
@@ -413,6 +419,7 @@ func (q *Queries) LockAccount(ctx context.Context, id pgtype.UUID) (Account, err
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
 }
@@ -442,7 +449,7 @@ func (q *Queries) RevokeAccountSessions(ctx context.Context, accountID pgtype.UU
 }
 
 const sessionAccount = `-- name: SessionAccount :one
-SELECT a.id, a.name, a.email, a.password_hash, a.role, a.status, a.email_verified_at, a.eligibility_status, a.created_at, a.updated_at, a.username FROM accounts a JOIN sessions s ON s.account_id=a.id
+SELECT a.id, a.name, a.email, a.password_hash, a.role, a.status, a.email_verified_at, a.eligibility_status, a.created_at, a.updated_at, a.username, a.language FROM accounts a JOIN sessions s ON s.account_id=a.id
 WHERE s.token_hash=$1 AND s.expires_at>now()
 `
 
@@ -461,8 +468,23 @@ func (q *Queries) SessionAccount(ctx context.Context, tokenHash []byte) (Account
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Language,
 	)
 	return i, err
+}
+
+const setAccountLanguage = `-- name: SetAccountLanguage :exec
+UPDATE accounts SET language=$1::text,updated_at=now() WHERE id=$2
+`
+
+type SetAccountLanguageParams struct {
+	Language string      `json:"language"`
+	ID       pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) SetAccountLanguage(ctx context.Context, arg SetAccountLanguageParams) error {
+	_, err := q.db.Exec(ctx, setAccountLanguage, arg.Language, arg.ID)
+	return err
 }
 
 const verifyAccountEmail = `-- name: VerifyAccountEmail :exec

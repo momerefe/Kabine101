@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Symbol } from './Symbol';
+import { t } from './i18n';
 
 type Theme = 'light' | 'dark';
 const storageKey = 'kocbenefits.theme';
@@ -84,13 +85,13 @@ export function ThemeToggle() {
     <button
       className="theme-toggle"
       type="button"
-      aria-label="Karanlık tema"
+      aria-label={t('Karanlık tema')}
       aria-pressed={dark}
-      title={dark ? 'Aydınlık temaya geç' : 'Karanlık temaya geç'}
+      title={dark ? t('Aydınlık temaya geç') : t('Karanlık temaya geç')}
       onClick={toggle}
     >
       <Symbol name={dark ? 'sun' : 'moon'} />
-      <span>{dark ? 'Aydınlık' : 'Karanlık'}</span>
+      <span>{dark ? t('Aydınlık') : t('Karanlık')}</span>
     </button>
   );
 }

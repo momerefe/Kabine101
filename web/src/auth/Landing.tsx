@@ -1,5 +1,7 @@
 import { Symbol } from '../Symbol';
 import { ThemeToggle } from '../ThemeToggle';
+import { LanguageToggle } from '../LanguageToggle';
+import { t } from '../i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import cafe from '../../../assets/cafe.svg';
 import culture from '../../../assets/culture.svg';
@@ -116,7 +118,7 @@ export function LandingHeader({ brand }: { brand: ReactNode }) {
       {detached && (
         <button
           className="landing-menu-edge"
-          aria-label="Üst menüyü göster"
+          aria-label={t('Üst menüyü göster')}
           aria-controls="landing-navigation"
           aria-expanded={revealed}
           onFocus={() => setRevealed(true)}
@@ -125,19 +127,20 @@ export function LandingHeader({ brand }: { brand: ReactNode }) {
       )}
       <header ref={header} className="landing-header" id="landing-navigation">
         {brand}
-        <nav aria-label="KoçBenefits tanıtım">
+        <nav aria-label={t('KoçBenefits tanıtım')}>
+          <LanguageToggle />
           <ThemeToggle />
           <button onClick={() => scrollToSection('landing-about')}>
-            Neler var?
+            {t('Neler var?')}
           </button>
           <button onClick={() => scrollToSection('landing-how')}>
-            Nasıl çalışır?
+            {t('Nasıl çalışır?')}
           </button>
           <a className="btn btn-secondary" href="#login/student">
-            Giriş yap
+            {t('Giriş yap')}
           </a>
           <a className="btn btn-primary" href="#register">
-            Kayıt ol{' '}
+            {t('Kayıt ol')}{' '}
             <span aria-hidden="true">
               <Symbol name="external" />
             </span>
@@ -189,31 +192,36 @@ export function LandingSections({ domain }: { domain: string }) {
         </span>
         <p>
           <strong>
-            Okuldan doğan bir fikir. Günlük hayatına uzanan avantajlar.
+            {t('Okuldan doğan bir fikir. Günlük hayatına uzanan avantajlar.')}
           </strong>
           <br />
-          Koç Okulu 10. sınıf kabinesinin, öğrenciler için geliştirdiği iş
-          ortaklıkları tek bir yerde.
+          {t(
+            'Koç Okulu 10. sınıf kabinesinin, öğrenciler için geliştirdiği iş ortaklıkları tek bir yerde.',
+          )}
         </p>
       </div>
       <section id="landing-about" className="landing-section" tabIndex={-1}>
         <div className="landing-section-heading">
-          <span className="eyebrow">SENİN OKULUN. SENİN AVANTAJLARIN.</span>
-          <h2>Günün nereye götürürse.</h2>
+          <span className="eyebrow">
+            {t('SENİN OKULUN. SENİN AVANTAJLARIN.')}
+          </span>
+          <h2>{t('Günün nereye götürürse.')}</h2>
           <p>
-            İlgi alanına göre keşfet; her avantajın koşullarına tek yerden ulaş.
+            {t(
+              'İlgi alanına göre keşfet; her avantajın koşullarına tek yerden ulaş.',
+            )}
           </p>
         </div>
         <div
           className="landing-categories"
           role="group"
-          aria-label="Avantaj kategorilerini tanı"
+          aria-label={t('Avantaj kategorilerini tanı')}
         >
           {themes.map((item, index) => (
             <button
               key={item.label}
               type="button"
-              aria-label={item.label}
+              aria-label={t(item.label)}
               aria-pressed={selected === index}
               onClick={() => setSelected(index)}
             >
@@ -221,8 +229,8 @@ export function LandingSections({ domain }: { domain: string }) {
                 <Symbol name={item.icon} />
               </span>
               <span className="landing-category-copy">
-                <strong>{item.label}</strong>
-                <small>{item.subtitle}</small>
+                <strong>{t(item.label)}</strong>
+                <small>{t(item.subtitle)}</small>
               </span>
               <span className="landing-category-state" aria-hidden="true">
                 <Symbol name={selected === index ? 'check' : 'down'} />
@@ -233,12 +241,13 @@ export function LandingSections({ domain }: { domain: string }) {
         <div className="landing-showcase" aria-live="polite" aria-atomic="true">
           <img src={theme.image} alt="" />
           <div>
-            <span className="landing-caption">{theme.tag}</span>
-            <h3>{theme.title}</h3>
-            <p>{theme.text}</p>
+            <span className="landing-caption">{t(theme.tag)}</span>
+            <h3>{t(theme.title)}</h3>
+            <p>{t(theme.text)}</p>
             <small>
-              Bu alan kategorileri tanıtır. Güncel işletme ve avantajları giriş
-              yaptıktan sonra görebilirsin.
+              {t(
+                'Bu alan kategorileri tanıtır. Güncel işletme ve avantajları giriş yaptıktan sonra görebilirsin.',
+              )}
             </small>
           </div>
         </div>
@@ -249,88 +258,97 @@ export function LandingSections({ domain }: { domain: string }) {
         tabIndex={-1}
       >
         <div className="landing-section-heading">
-          <span className="eyebrow">BAŞLAMAK KOLAY</span>
-          <h2>Okul e-postandan ilk keşfine.</h2>
+          <span className="eyebrow">{t('BAŞLAMAK KOLAY')}</span>
+          <h2>{t('Okul e-postandan ilk keşfine.')}</h2>
         </div>
         <ol className="landing-steps">
           <li>
             <span aria-hidden="true">01</span>
-            <h3>Okul adresinle katıl</h3>
+            <h3>{t('Okul adresinle katıl')}</h3>
             <p>
-              @{domain} adresinle kayıt ol. E-posta adresini doğrula ve yönetici
-              onayını bekle.
+              {t(
+                '@{domain} adresinle kayıt ol. E-posta adresini doğrula ve yönetici onayını bekle.',
+                { domain },
+              )}
             </p>
           </li>
           <li>
             <span aria-hidden="true">02</span>
-            <h3>Sana uygun olanı keşfet</h3>
+            <h3>{t('Sana uygun olanı keşfet')}</h3>
             <p>
-              Kategorileri incele, koşulları oku. Beğendiğin avantajları
-              favorilerine kaydet.
+              {t(
+                'Kategorileri incele, koşulları oku. Beğendiğin avantajları favorilerine kaydet.',
+              )}
             </p>
           </li>
           <li>
             <span aria-hidden="true">03</span>
-            <h3>Talimatları izle, yararlan</h3>
+            <h3>{t('Talimatları izle, yararlan')}</h3>
             <p>
-              İşletmenin belirlediği kod, bağlantı, QR veya üyelik kartı
-              yöntemini kullan. Her avantajın yöntemi kendi sayfasında
-              açıklanır.
+              {t(
+                'İşletmenin belirlediği kod, bağlantı, QR veya üyelik kartı yöntemini kullan. Her avantajın yöntemi kendi sayfasında açıklanır.',
+              )}
             </p>
           </li>
         </ol>
       </section>
       <section className="landing-section landing-faq">
         <div className="landing-section-heading">
-          <span className="eyebrow">AKLINDA KALMASIN</span>
+          <span className="eyebrow">{t('AKLINDA KALMASIN')}</span>
           <h2>
-            Küçük sorular,
+            {t('Küçük sorular,')}
             <br />
-            net cevaplar.
+            {t('net cevaplar.')}
           </h2>
-          <p>Katılmadan önce bilmek isteyebileceklerin.</p>
+          <p>{t('Katılmadan önce bilmek isteyebileceklerin.')}</p>
         </div>
         <div>
           <details>
-            <summary>KoçBenefits’i kimler kullanabilir?</summary>
+            <summary>{t('KoçBenefits’i kimler kullanabilir?')}</summary>
             <p>
-              İzin verilen okul e-posta adresine sahip, e-postasını doğrulamış
-              ve yönetici onayı tamamlanmış öğrenciler kullanabilir.
+              {t(
+                'İzin verilen okul e-posta adresine sahip, e-postasını doğrulamış ve yönetici onayı tamamlanmış öğrenciler kullanabilir.',
+              )}
             </p>
           </details>
           <details>
-            <summary>Kayıt olduktan hemen sonra giriş yapabilir miyim?</summary>
+            <summary>
+              {t('Kayıt olduktan hemen sonra giriş yapabilir miyim?')}
+            </summary>
             <p>
-              Önce e-posta doğrulamasını tamamlamalısın. Yönetici onayı da
-              tamamlandığında hesabın etkinleşir.
+              {t(
+                'Önce e-posta doğrulamasını tamamlamalısın. Yönetici onayı da tamamlandığında hesabın etkinleşir.',
+              )}
             </p>
           </details>
           <details>
-            <summary>Her işletmede aynı şekilde mi kullanılıyor?</summary>
+            <summary>
+              {t('Her işletmede aynı şekilde mi kullanılıyor?')}
+            </summary>
             <p>
-              Hayır. Bazı avantajlarda kod, bazılarında bağlantı, QR veya üyelik
-              kartı kullanılır. Geçerlilik tarihleri, şubeler ve istisnalar
-              avantajın detayında yer alır.
+              {t(
+                'Hayır. Bazı avantajlarda kod, bazılarında bağlantı, QR veya üyelik kartı kullanılır. Geçerlilik tarihleri, şubeler ve istisnalar avantajın detayında yer alır.',
+              )}
             </p>
           </details>
           <details>
-            <summary>Bu projeyi kim hazırlıyor?</summary>
+            <summary>{t('Bu projeyi kim hazırlıyor?')}</summary>
             <p>
-              KoçBenefits, Koç Okulu 10. sınıf kabinesinin öğrencilerin iş
-              ortaklıklarından kolayca yararlanması için geliştirdiği bir okul
-              projesidir.
+              {t(
+                'KoçBenefits, Koç Okulu 10. sınıf kabinesinin öğrencilerin iş ortaklıklarından kolayca yararlanması için geliştirdiği bir okul projesidir.',
+              )}
             </p>
           </details>
         </div>
       </section>
       <section className="landing-invitation">
         <div>
-          <span className="eyebrow">BİRLİKTE, DAHA AVANTAJLI.</span>
-          <h2>Keşfetmeye okulundan başla.</h2>
-          <p>Okul e-postanla KoçBenefits’e katıl.</p>
+          <span className="eyebrow">{t('BİRLİKTE, DAHA AVANTAJLI.')}</span>
+          <h2>{t('Keşfetmeye okulundan başla.')}</h2>
+          <p>{t('Okul e-postanla KoçBenefits’e katıl.')}</p>
         </div>
         <a className="btn btn-primary" href="#register">
-          Kayıt ol{' '}
+          {t('Kayıt ol')}{' '}
           <span aria-hidden="true">
             <Symbol name="external" />
           </span>
@@ -344,9 +362,9 @@ export function LandingFooter() {
   return (
     <footer className="landing-footer">
       <strong>KoçBenefits</strong>
-      <span>Öğrencilerden, öğrencilere.</span>
+      <span>{t('Öğrencilerden, öğrencilere.')}</span>
       <a className="text-link" href="#login/student">
-        Giriş yap <Symbol name="right" />
+        {t('Giriş yap')} <Symbol name="right" />
       </a>
     </footer>
   );

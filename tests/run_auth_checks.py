@@ -22,12 +22,12 @@ from run_browser_checks import DevTools
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = ROOT / "tests" / "artifacts"
 BASE = "http://127.0.0.1:5173/"
-PASSWORD = "Local browser test password 2026!"
-NEW_PASSWORD = "Changed browser test password 2026!"
+PASSWORD = "Browser-pw 2026"
+NEW_PASSWORD = "Changed-pw 2026"
 ADMIN = "admin@ogrenci.example"
 STUDENT = "student@ogrenci.example"
 OPERATOR = "TestOperator"
-OPERATOR_PASSWORD = "496271835"  # Synthetic operator-only policy fixture.
+OPERATOR_PASSWORD = "Operator only pass 2026"  # Longer than the 7–15 normal-account policy; operator-only fixture.
 
 
 def wait_for(check, label, seconds=20):

@@ -376,3 +376,47 @@ textarea {
 .account-dialog .field select {
   font-size: 16px;
 }
+.language-toggle {
+  min-width: 44px;
+  padding-inline: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.language-setting {
+  margin: 22px 0 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+.language-setting legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.language-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.language-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.language-options input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--red);
+}
+.language-setting p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.language-setting .form-error {
+  color: var(--red);
+}

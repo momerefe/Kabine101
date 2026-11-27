@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { benefitImageURL } from '../api/benefit-image';
+import { t } from '../i18n';
 
 export type ImageChange = {
   data: string;
@@ -37,12 +38,12 @@ export function BenefitImageField({
     const id = ++request.current;
     setError('');
     if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      setError('JPG veya PNG biçiminde bir görsel seç.');
+      setError(t('JPG veya PNG biçiminde bir görsel seç.'));
       if (input.current) input.current.value = '';
       return;
     }
     if (!file.size || file.size > maxBytes) {
-      setError('Görsel boş olmamalı ve en fazla 5 MB olmalı.');
+      setError(t('Görsel boş olmamalı ve en fazla 5 MB olmalı.'));
       if (input.current) input.current.value = '';
       return;
     }
@@ -53,7 +54,7 @@ export function BenefitImageField({
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
         reader.onerror = () =>
-          reject(new Error('Görsel okunamadı. Dosyayı yeniden seç.'));
+          reject(new Error(t('Görsel okunamadı. Dosyayı yeniden seç.')));
         reader.readAsDataURL(file);
       });
       const image = new Image();
@@ -62,7 +63,7 @@ export function BenefitImageField({
         await image.decode();
       } catch {
         throw new Error(
-          'Görsel açılamadı. Geçerli bir JPG veya PNG dosyası seç.',
+          t('Görsel açılamadı. Geçerli bir JPG veya PNG dosyası seç.'),
         );
       }
       if (
@@ -71,7 +72,9 @@ export function BenefitImageField({
         image.naturalWidth * image.naturalHeight > 16000000
       ) {
         throw new Error(
-          'Görsel en fazla 16 megapiksel ve her kenarı en fazla 8192 piksel olmalı. Daha küçük bir görsel seç.',
+          t(
+            'Görsel en fazla 16 megapiksel ve her kenarı en fazla 8192 piksel olmalı. Daha küçük bir görsel seç.',
+          ),
         );
       }
       // Bake the browser's JPEG orientation into pixels before the server strips metadata.
@@ -80,7 +83,7 @@ export function BenefitImageField({
         canvas.width = image.naturalWidth;
         canvas.height = image.naturalHeight;
         const context = canvas.getContext('2d');
-        if (!context) throw new Error('Görsel hazırlanamadı. Yeniden dene.');
+        if (!context) throw new Error(t('Görsel hazırlanamadı. Yeniden dene.'));
         context.drawImage(image, 0, 0);
         preview = canvas.toDataURL('image/jpeg', 0.92);
         if (
@@ -88,7 +91,9 @@ export function BenefitImageField({
           4 * Math.ceil(maxBytes / 3)
         ) {
           throw new Error(
-            'Hazırlanan görsel 5 MB sınırını aşıyor. Daha küçük bir görsel seç.',
+            t(
+              'Hazırlanan görsel 5 MB sınırını aşıyor. Daha küçük bir görsel seç.',
+            ),
           );
         }
       }
@@ -101,7 +106,7 @@ export function BenefitImageField({
     } catch (e) {
       if (id === request.current)
         setError(
-          e instanceof Error ? e.message : 'Görsel okunamadı. Yeniden dene.',
+          e instanceof Error ? e.message : t('Görsel okunamadı. Yeniden dene.'),
         );
       if (input.current) input.current.value = '';
     } finally {
@@ -115,7 +120,7 @@ export function BenefitImageField({
   return (
     <div className="benefit-image-editor">
       <label className="field" htmlFor="edit-image_file">
-        Avantaj görseli (isteğe bağlı)
+        {t('Avantaj görseli (isteğe bağlı)')}
       </label>
       <input
         ref={input}
@@ -126,10 +131,11 @@ export function BenefitImageField({
         onChange={(e) => void selectFile(e.target.files?.[0])}
       />
       <p id="benefit-image-help">
-        JPG veya PNG, en fazla 5 MB ve 16 megapiksel. Görsel, avantajı
-        kaydettiğinde yüklenir.
+        {t(
+          'JPG veya PNG, en fazla 5 MB ve 16 megapiksel. Görsel, avantajı kaydettiğinde yüklenir.',
+        )}
       </p>
-      {reading && <p role="status">Görsel hazırlanıyor…</p>}
+      {reading && <p role="status">{t('Görsel hazırlanıyor…')}</p>}
       {error && (
         <p className="field-validation" role="alert">
           {error}
@@ -139,14 +145,18 @@ export function BenefitImageField({
         <>
           <img
             src={preview}
-            alt="Avantaj görseli önizlemesi"
+            alt={t('Avantaj görseli önizlemesi')}
             onError={() =>
               setError(
-                'Görsel yüklenemedi. Bağlantını kontrol et veya görseli yeniden seç.',
+                t(
+                  'Görsel yüklenemedi. Bağlantını kontrol et veya görseli yeniden seç.',
+                ),
               )
             }
           />
-          {change && <p>{change.name} — kaydetmeye hazır.</p>}
+          {change && (
+            <p>{t('{name} — kaydetmeye hazır.', { name: change.name })}</p>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
@@ -156,13 +166,13 @@ export function BenefitImageField({
               if (input.current) input.current.value = '';
             }}
           >
-            Görseli kaldır
+            {t('Görseli kaldır')}
           </button>
         </>
       ) : (
         <p>
-          {change === null ? 'Görsel kaydettiğinde kaldırılacak. ' : ''}Görsel
-          yüklenmezse işletmenin görseli kullanılır.
+          {change === null ? `${t('Görsel kaydettiğinde kaldırılacak.')} ` : ''}
+          {t('Görsel yüklenmezse işletmenin görseli kullanılır.')}
         </p>
       )}
     </div>

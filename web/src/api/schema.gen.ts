@@ -360,6 +360,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/auth/language': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Stores the signed-in account interface language. Requires trusted Origin, application/json and CSRF token. */
+    post: operations['setLanguage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/auth/verify-email': {
     parameters: {
       query?: never;
@@ -575,6 +592,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/calendar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Administrator calendar for an inclusive Istanbul date window of at most 93 days. Returns administrator-entered events and read-only milestones derived from benefit validity dates and the last recorded business contact. */
+    get: operations['getAdminCalendar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/calendar/events/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Administrator and CSRF required. Revision 0 creates the event with the client-generated id; otherwise the revision must match. */
+    put: operations['putCalendarEvent'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/calendar/events/{id}/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Administrator and CSRF required. Deletes the event when the revision matches; the audit entry is kept. */
+    post: operations['deleteCalendarEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -584,6 +652,7 @@ export interface components {
       status: 'ok' | 'unavailable';
     };
     Account: {
+      language: components['schemas']['Language'];
       id: string;
       name: string;
       /** @description Empty for an operator account; no fabricated email. */
@@ -623,6 +692,15 @@ export interface components {
       name: string;
       email: string;
       password: string;
+      language?: components['schemas']['Language'];
+    };
+    /**
+     * @description Interface language.
+     * @enum {string}
+     */
+    Language: 'tr' | 'en';
+    LanguageRequest: {
+      language: components['schemas']['Language'];
     };
     LoginRequest: {
       email: string;
@@ -1073,6 +1151,69 @@ export interface components {
       /** @enum {string} */
       status: 'active' | 'disabled';
       current_password: string;
+    };
+    /** @enum {string} */
+    CalendarEventKind:
+      'meeting' | 'agreement_start' | 'agreement_end' | 'other';
+    CalendarEventWrite: {
+      revision: number;
+      kind: components['schemas']['CalendarEventKind'];
+      title: string;
+      /** Format: date */
+      event_date: string;
+      /** @description HH:MM (Europe/Istanbul) or empty for an all-day event. */
+      start_time: string;
+      /** @description HH:MM not before start_time, or empty. */
+      end_time: string;
+      /** @description Business uuid or empty string. */
+      business_id: string;
+      location: string;
+      notes: string;
+    };
+    CalendarEvent: {
+      /** Format: uuid */
+      id: string;
+      revision: number;
+      kind: components['schemas']['CalendarEventKind'];
+      title: string;
+      /** Format: date */
+      event_date: string;
+      start_time: string;
+      end_time: string;
+      business_id: string;
+      business_name: string;
+      location: string;
+      notes: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    CalendarMilestone: {
+      /** @enum {string} */
+      kind: 'benefit_start' | 'benefit_end' | 'business_contact';
+      /** Format: date */
+      milestone_date: string;
+      /** Format: uuid */
+      record_id: string;
+      title: string;
+      business_name: string;
+      /** @description Benefit publication status or business partnership status. */
+      status: string;
+    };
+    CalendarResponse: {
+      events: components['schemas']['CalendarEvent'][];
+      milestones: components['schemas']['CalendarMilestone'][];
+      truncated: boolean;
+    };
+    CalendarEventResponse: {
+      event: components['schemas']['CalendarEvent'];
+    };
+    CalendarDeleteRequest: {
+      revision: number;
+    };
+    CalendarDeleteResponse: {
+      deleted: boolean;
     };
   };
   responses: never;
@@ -2724,6 +2865,68 @@ export interface operations {
       };
     };
   };
+  setLanguage: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-CSRF-Token': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LanguageRequest'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LoginResponse'];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Login required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Access or CSRF denied */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
   verifyEmail: {
     parameters: {
       query?: never;
@@ -3872,6 +4075,249 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['BenefitResponse'];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getAdminCalendar: {
+    parameters: {
+      query: {
+        from: string;
+        until: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CalendarResponse'];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  putCalendarEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        Origin: string;
+        'X-CSRF-Token': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CalendarEventWrite'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CalendarEventResponse'];
+        };
+      };
+      /** @description Error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Error */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  deleteCalendarEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        Origin: string;
+        'X-CSRF-Token': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CalendarDeleteRequest'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CalendarDeleteResponse'];
         };
       };
       /** @description Error */

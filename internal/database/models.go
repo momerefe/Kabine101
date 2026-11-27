@@ -20,6 +20,7 @@ type Account struct {
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	Username          pgtype.Text        `json:"username"`
+	Language          string             `json:"language"`
 }
 
 type AccountToken struct {
@@ -101,6 +102,21 @@ type Business struct {
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	Revision          int32              `json:"revision"`
+}
+
+type CalendarEvent struct {
+	ID         pgtype.UUID        `json:"id"`
+	Kind       string             `json:"kind"`
+	Title      string             `json:"title"`
+	EventDate  pgtype.Date        `json:"event_date"`
+	StartTime  pgtype.Time        `json:"start_time"`
+	EndTime    pgtype.Time        `json:"end_time"`
+	BusinessID pgtype.UUID        `json:"business_id"`
+	Location   string             `json:"location"`
+	Notes      string             `json:"notes"`
+	Revision   int32              `json:"revision"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
 }
 
 type Favorite struct {

@@ -17,7 +17,7 @@ Normal hesaplar için izin verilen okul alan adı **`stu.koc.k12.tr`**. Öğrenc
 | HTML prototipi | Kök dizindeki `index.html` dosyasını aç | Altı öğrenci ve 12 yönetici bölümü, demo veriler |
 | Gerçek uygulama | Go API + Vite + yerel Mailpit | Gerçek hesap/oturum, yönetim, öğrenci kataloğu, favoriler ve avantaj detayları |
 
-Prototipteki hesaplar, favoriler ve sponsorlar gerçek veritabanına aktarılmaz. Ayrıntılar [PROTOTIP.md](PROTOTIP.md) içinde. Gerçek yönetici paneli 9 ana bölümden oluşur; işletmeler ve avantajların yayın durumları **Sponsorluk Yönetimi** altında toplanır. Eski yönetim bağlantıları ilgili görünümü açmaya devam eder. Doğrulanmış kullanım sistemi bulunmadığından kullanım geçmişi açıklayıcı boş durumdur; kod/QR açmak kullanım kaydı oluşturmaz. Tasarruf ve alışveriş onay sistemi kapsam dışında kalır.
+Prototipteki hesaplar, favoriler ve sponsorlar gerçek veritabanına aktarılmaz. Ayrıntılar [PROTOTIP.md](PROTOTIP.md) içinde. Gerçek yönetici paneli 10 ana bölümden oluşur (27 Kasım 2026'da **Takvim** eklendi); işletmeler ve avantajların yayın durumları **Sponsorluk Yönetimi** altında toplanır. Eski yönetim bağlantıları ilgili görünümü açmaya devam eder. Doğrulanmış kullanım sistemi bulunmadığından kullanım geçmişi açıklayıcı boş durumdur; kod/QR açmak kullanım kaydı oluşturmaz. Tasarruf ve alışveriş onay sistemi kapsam dışında kalır.
 
 ## Bu bilgisayarda çalıştırma
 
@@ -86,7 +86,7 @@ Başka bir kurulumda özel yönetici oluşturmak için, örnek değerleri deği�
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 admin-create -Name "Yönetici" -Username "yonetici"
 ```
 
-Parola komut satırı argümanıyla değil, gizli girişle alınır. Özel yönetici için 8–128, normal hesaplar için 15–128 karakter kuralı uygulanır; iki türde de aynı Argon2id koruması kullanılır. E-postasız hesaba e-posta üzerinden parola yenileme uygulanmaz. CLI mevcut hesabı veya parolasını değiştirmez.
+Parola komut satırı argümanıyla değil, gizli girişle alınır. Özel yönetici için 8–128, normal hesaplar (öğrenci ve okul e-postalı yönetici) için 7–15 karakter kuralı uygulanır (27 Kasım 2026'da proje sahibinin isteğiyle 15–128'den değiştirildi; daha önce belirlenmiş uzun parolalarla giriş çalışmaya devam eder); iki türde de aynı Argon2id koruması kullanılır. E-postasız hesaba e-posta üzerinden parola yenileme uygulanmaz. CLI mevcut hesabı veya parolasını değiştirmez.
 
 **Okul e-postalı yönetici oluşturma** da desteklenir:
 
@@ -96,7 +96,7 @@ Kayıt ekranı yönetici oluşturmaz. Mailpit ve veritabanı hazırken yeni bir 
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1 admin-create -Name "Ad Soyad" -Email "ADRESIN@stu.koc.k12.tr"
 ```
 
-Parola gizli olarak iki kez istenir; 15–128 karakter olmalıdır. Komut yeni bir yönetici hesabı oluşturur ve e-posta doğrulaması ister. Mevcut hesabı yöneticiye yükseltmez. Mailpit'teki bağlantıyı açıp doğruladıktan sonra **Yönetici** girişinden oturum aç. Gönderim sırasında hata olduysa hesap oluşturulmuş olabilir; giriş ekranındaki doğrulama e-postasını yeniden gönderme seçeneğini kullan.
+Parola gizli olarak iki kez istenir; 7–15 karakter olmalıdır. Komut yeni bir yönetici hesabı oluşturur ve e-posta doğrulaması ister. Mevcut hesabı yöneticiye yükseltmez. Mailpit'teki bağlantıyı açıp doğruladıktan sonra **Yönetici** girişinden oturum aç. Gönderim sırasında hata olduysa hesap oluşturulmuş olabilir; giriş ekranındaki doğrulama e-postasını yeniden gönderme seçeneğini kullan.
 
 ### Öğrenci akışı
 
@@ -123,6 +123,18 @@ E-posta doğrulaması ve yönetici kararı farklı sırada tamamlanabilir; ikisi
 Yayımlanmış avantajı düzenleyip kaydetmek onu taslağa çevirir; onay penceresi bunu açıklar. İş ortaklığını aktif durumdan çıkarmak bağlı yayımlanmış avantajları birlikte askıya alır; tekrar aktif etmek otomatik yayın yapmaz. Bitiş günü İstanbul saatine göre dahildir. Eşzamanlı düzenlemede eski sürüm reddedilir; form bilgileri korunur. Kayıt sürümünü yenilemeden tekrar göndermek ikinci kayıt oluşturmaz.
 
 Görseller mevcut hazır seçeneklerle sınırlıdır; dosya yükleme yoktur. QR/kart alanları işletmenin vereceği metni kaydeder, gerçek kullanım doğrulaması üretmez. Avantajın işletmesi kayıttan sonra değişmez; farklı işletme için ayrı avantaj oluşturulur. Listeler filtrelenmiş ilk 1000 kaydı gösterir; sınır aşılırsa aramayı daraltma uyarısı görünür.
+
+### Dil seçeneği (Türkçe / English)
+
+Her ekranın üst kısmındaki **EN / TR** düğmesi arayüz dilini değiştirir. Giriş yapan kullanıcının tercihi hesabında saklanır ve başka cihazda girişte de kullanılır; öğrenci **Profil ve Hesap**, yönetici **Hesabım** sayfasındaki **Arayüz dili** seçeneğinden de değiştirebilir. Giriş yapmadan önce seçilen dil tarayıcıda hatırlanır; girişte en son yapılan seçim geçerli olur ve kayıt olurken seçili dil yeni hesaba kaydedilir. Doğrulama ve parola yenileme e-postaları hesabın dilinde gönderilir. Veritabanındaki içerik (işletme adları, avantaj başlıkları ve koşulları, duyurular) girildiği dilde gösterilir; otomatik çeviri yapılmaz.
+
+Çeviriler `web/src/i18n/en/` altındadır. Anahtar, kaynak Türkçe metnin kendisidir; çevirisi bulunmayan metin Türkçe gösterilir. `pnpm check`, kodda `t('…')` ile işaretlenmiş her metnin İngilizce karşılığı olduğunu `tools/check-i18n.mjs` ile denetler. Sunucu hata mesajları da aynı sözlükle istemcide çevrilir. Bu özellik **000010_account_language** şema güncellemesini gerektirir: API'yi durdurup `go run ./cmd/db up` (Windows'ta `tools/dev.ps1 db-up`) çalıştır ve API'yi yeniden başlat.
+
+### Takvim
+
+Yönetici panelindeki **Takvim**, görüşmeleri ve anlaşma başlangıç/bitiş tarihlerini aylık görünümde toplar. Yönetici etkinlik ekler, düzenler ve siler: tür (görüşme, anlaşma başlangıcı, anlaşma bitişi, diğer), başlık, tarih, isteğe bağlı başlangıç/bitiş saati, ilgili işletme, yer ve notlar. Saatler İstanbul saatidir; saat girilmezse etkinlik tüm gün sayılır. Avantajların geçerlilik başlangıç/bitiş tarihleri ve işletme kayıtlarındaki son görüşme tarihi takvimde **otomatik** ve salt okunur görünür; tıklanınca ilgili kayıt aranmış olarak açılır. Etkinlik kaydı ve silme işlem günlüğüne yazılır; eşzamanlı değişikliklerde eski sürüm reddedilir. Takvim öğrencilere gösterilmez.
+
+Bu bölüm **000009_calendar_events** şema güncellemesini gerektirir. API'yi durdurup `go run ./cmd/db up` (Windows'ta `tools/dev.ps1 db-up`) çalıştır, ardından API'yi yeniden başlat.
 
 ### Platform ayarları
 
@@ -241,7 +253,7 @@ API ve Vite zaten açıkken `python tests/run_foundation_checks.py`, `#system` h
 
 ## Şema ve örnek veri
 
-Migration sürümü **7**. Mevcut migration değiştirilmez; yeni sürüm eklenir. API otomatik migration veya seed çalıştırmaz. `tools/dev.ps1 seed-demo` yalnızca geliştirme ortamında kurgusal işletme ve yayımlanmamış avantaj taslağı ekler; hesap veya gerçek sponsor oluşturmaz. Avantaj görselleri ayrı bir PostgreSQL tablosunda saklanır ve veritabanı yedeğine dahildir. Mailpit'in kendi yerel dosyası uygulamanın veritabanı değildir; uygulama yalnızca PostgreSQL kullanır.
+Migration sürümü **10**. Mevcut migration değiştirilmez; yeni sürüm eklenir. API otomatik migration veya seed çalıştırmaz. `tools/dev.ps1 seed-demo` yalnızca geliştirme ortamında kurgusal işletme ve yayımlanmamış avantaj taslağı ekler; hesap veya gerçek sponsor oluşturmaz. Avantaj görselleri ayrı bir PostgreSQL tablosunda saklanır ve veritabanı yedeğine dahildir. Mailpit'in kendi yerel dosyası uygulamanın veritabanı değildir; uygulama yalnızca PostgreSQL kullanır.
 
 ## Plan ve lisans
 

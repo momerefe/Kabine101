@@ -41,17 +41,19 @@ type Account struct {
 	Status            string `json:"status"`
 	EmailVerified     bool   `json:"email_verified"`
 	EligibilityStatus string `json:"eligibility_status"`
+	Language          string `json:"language"`
 }
 
 func publicAccount(a database.Account) Account {
-	return Account{ID: a.ID.String(), Name: a.Name, Email: a.Email.String, Username: a.Username.String, Role: a.Role, Status: a.Status, EmailVerified: a.EmailVerifiedAt.Valid, EligibilityStatus: a.EligibilityStatus}
+	return Account{ID: a.ID.String(), Name: a.Name, Email: a.Email.String, Username: a.Username.String, Role: a.Role, Status: a.Status, EmailVerified: a.EmailVerifiedAt.Valid, EligibilityStatus: a.EligibilityStatus, Language: a.Language}
 }
 
 func New(pool *pgxpool.Pool, cfg config.Config, mailer Mailer) (*Service, error) {
 	if pool == nil || mailer == nil || !config.ValidDomain(cfg.SchoolDomain) || cfg.AppOrigin == "" || cfg.EligibilityPolicy != "manual" {
 		return nil, errors.New("invalid authentication configuration")
 	}
-	dummy, err := HashPassword("random unused authentication placeholder")
+	// The timing-equalizing dummy is never a user password, so no length policy applies.
+	dummy, err := hashPassword("random unused authentication placeholder")
 	if err != nil {
 		return nil, err
 	}
@@ -241,8 +243,17 @@ func (s *Service) sendToken(ctx context.Context, id pgtype.UUID, purpose string)
 		return err
 	}
 	ttl, path, subject := 24*time.Hour, "verify-email", "KoçBenefits e-posta doğrulama"
+	intro, ignore := "İşlemi tamamlamak için bu bağlantıyı açın:", "Bu işlemi siz istemediyseniz bu iletiyi yok sayın."
 	if purpose == "reset_password" {
 		ttl, path, subject = 30*time.Minute, "reset-password", "KoçBenefits parola yenileme"
+	}
+	// The message follows the account's interface language.
+	if a.Language == "en" {
+		subject = "KoçBenefits email verification"
+		if purpose == "reset_password" {
+			subject = "KoçBenefits password reset"
+		}
+		intro, ignore = "Open this link to complete the request:", "If you did not request this, you can ignore this message."
 	}
 	if err = q.CreateAccountToken(ctx, database.CreateAccountTokenParams{TokenHash: hash, AccountID: id, Purpose: purpose, ExpiresAt: stamp(time.Now().Add(ttl))}); err != nil {
 		return err
@@ -257,7 +268,7 @@ func (s *Service) sendToken(ctx context.Context, id pgtype.UUID, purpose string)
 	}
 	mailctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	if err = s.mailer.Send(mailctx, a.Email.String, subject, "İşlemi tamamlamak için bu bağlantıyı açın:\n\n"+s.cfg.AppOrigin+"/#"+path+"?token="+token+"\n\nBu işlemi siz istemediyseniz bu iletiyi yok sayın."); err != nil {
+	if err = s.mailer.Send(mailctx, a.Email.String, subject, intro+"\n\n"+s.cfg.AppOrigin+"/#"+path+"?token="+token+"\n\n"+ignore); err != nil {
 		return errMailUnavailable
 	}
 	return nil

@@ -42,8 +42,11 @@ func (s *Service) RegisterRoutes(r chi.Router) {
 	r.Get("/api/admin/benefits", s.benefits)
 	r.Get("/api/admin/benefits/{id}", s.benefit)
 	r.Get("/api/admin/benefits/{id}/image", s.benefitImage)
+	r.Get("/api/admin/calendar", s.calendar)
 	r.Group(func(r chi.Router) {
 		r.Use(s.auth.CSRF)
+		r.Put("/api/admin/calendar/events/{id}", s.putCalendarEvent)
+		r.Post("/api/admin/calendar/events/{id}/delete", s.deleteCalendarEvent)
 		r.Put("/api/admin/settings", s.putSettings)
 		r.Put("/api/admin/businesses/{id}", s.putBusiness)
 		r.Put("/api/admin/benefits/{id}", s.putBenefit)

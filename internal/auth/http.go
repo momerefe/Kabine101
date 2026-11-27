@@ -30,6 +30,7 @@ func (s *Service) RegisterRoutes(r chi.Router) {
 		r.Post("/api/auth/login", s.login)
 		r.Post("/api/auth/admin-login", s.adminLogin)
 		r.Post("/api/auth/logout", s.logout)
+		r.Post("/api/auth/language", s.language)
 		r.Post("/api/auth/verify-email", s.verify)
 		r.Post("/api/auth/resend-verification", s.resend)
 		r.Post("/api/auth/forgot-password", s.forgot)
@@ -209,13 +210,14 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		Name     string `json:"name"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Language string `json:"language"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
 	email, ok := s.email(in.Email)
-	if !ok || !validPassword(in.Password) || !validName(in.Name) {
-		fail(w, 400, "invalid_request", "Ad, okul e-posta adresi ve 15–128 karakterlik parola gerekiyor.")
+	if !ok || !validPassword(in.Password) || !validName(in.Name) || (in.Language != "" && !validLanguage(in.Language)) {
+		fail(w, 400, "invalid_request", "Ad, okul e-posta adresi ve 7–15 karakterlik parola gerekiyor.")
 		return
 	}
 	if !s.cfg.RegistrationOpen {
@@ -233,6 +235,13 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	if err != nil && !errors.Is(err, errConflict) {
 		unavailable(w)
 		return
+	}
+	if err == nil && in.Language != "" && in.Language != a.Language {
+		// Only a newly created account takes the choice; an existing address is never modified.
+		if err = s.q.SetAccountLanguage(r.Context(), database.SetAccountLanguageParams{ID: a.ID, Language: in.Language}); err != nil {
+			unavailable(w)
+			return
+		}
 	}
 	if err == nil {
 		if err = s.sendToken(r.Context(), a.ID, "verify_email"); err != nil && !errors.Is(err, errMailUnavailable) {
@@ -361,6 +370,37 @@ func (s *Service) loginAccount(w http.ResponseWriter, r *http.Request, a databas
 	reply(w, 200, map[string]Account{"user": publicAccount(current)})
 }
 
+func validLanguage(v string) bool { return v == "tr" || v == "en" }
+
+// language stores the signed-in account's interface language.
+func (s *Service) language(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Language string `json:"language"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if !validLanguage(in.Language) {
+		fail(w, 400, "invalid_request", "Geçerli bir dil seçin.")
+		return
+	}
+	a, _, err := s.authenticated(r)
+	if err != nil {
+		if errors.Is(err, errDenied) {
+			fail(w, 401, "unauthorized", "Oturum açmanız gerekiyor.")
+		} else {
+			unavailable(w)
+		}
+		return
+	}
+	if err = s.q.SetAccountLanguage(r.Context(), database.SetAccountLanguageParams{ID: a.ID, Language: in.Language}); err != nil {
+		unavailable(w)
+		return
+	}
+	a.Language = in.Language
+	reply(w, 200, map[string]any{"user": publicAccount(a)})
+}
+
 func (s *Service) logout(w http.ResponseWriter, r *http.Request) {
 	var in struct{}
 	if !decode(w, r, &in) {
@@ -404,7 +444,7 @@ func (s *Service) reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !validPassword(in.Password) {
-		fail(w, 400, "invalid_request", "Parola 15–128 karakter olmalıdır.")
+		fail(w, 400, "invalid_request", "Parola 7–15 karakter olmalıdır.")
 		return
 	}
 	if s.limited(w, r, "reset", "") {

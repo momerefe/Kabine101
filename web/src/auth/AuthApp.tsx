@@ -1,5 +1,7 @@
 import { Symbol } from '../Symbol';
 import { ThemeToggle } from '../ThemeToggle';
+import { LanguageSetting, LanguageToggle } from '../LanguageToggle';
+import { getLanguage, syncAccountLanguage, t, tc } from '../i18n';
 import {
   useEffect,
   useRef,
@@ -140,8 +142,8 @@ function fail(error: unknown): never {
     error !== null &&
     'message' in error &&
     typeof error.message === 'string'
-      ? error.message
-      : 'İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene.';
+      ? t(error.message)
+      : t('İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene.');
   throw new Error(message);
 }
 
@@ -167,6 +169,7 @@ async function authRequest(action: AuthAction, csrf: string) {
           name: action.name,
           email: action.email,
           password: action.password,
+          language: getLanguage(),
         },
       });
       break;
@@ -216,7 +219,11 @@ async function authRequest(action: AuthAction, csrf: string) {
 
 function Brand() {
   return (
-    <a className="brand" href="#welcome" aria-label="KoçBenefits ana sayfa">
+    <a
+      className="brand"
+      href="#welcome"
+      aria-label={t('KoçBenefits ana sayfa')}
+    >
       <span className="brand-mark">
         k
         <span>
@@ -225,7 +232,7 @@ function Brand() {
       </span>
       <span>
         Koç<span className="brand-light">Benefits</span>
-        <small>ÖĞRENCİYE AYRICALIK</small>
+        <small>{t('ÖĞRENCİYE AYRICALIK')}</small>
       </span>
     </a>
   );
@@ -233,18 +240,22 @@ function Brand() {
 
 function Story({ landing = false }: { landing?: boolean }) {
   return (
-    <section className="auth-story" aria-label="KoçBenefits hakkında">
+    <section className="auth-story" aria-label={t('KoçBenefits hakkında')}>
       <Brand />
       <div className="auth-story-copy">
-        <div className="eyebrow">ÖĞRENCİLERDEN, ÖĞRENCİLERE.</div>
+        <div className="eyebrow">{t('ÖĞRENCİLERDEN, ÖĞRENCİLERE.')}</div>
         <h1>
-          Koçlu olmanın <br />
-          bir de <em>bu yanı var.</em>
+          {t('Koçlu olmanın')} <br />
+          {t('bir de')} <em>{t('bu yanı var.')}</em>
         </h1>
         <p>
           {landing
-            ? 'Koç Okulu öğrencilerine özel işletme indirimleri ve ayrıcalıklar. Kabinenin kurduğu iş ortaklıklarını keşfet, koşulları incele ve sana uygun avantajı kullan.'
-            : 'Sevdiğin yerler, yeni keşifler ve sana özel avantajlar. Hepsi tek bir yerde.'}
+            ? t(
+                'Koç Okulu öğrencilerine özel işletme indirimleri ve ayrıcalıklar. Kabinenin kurduğu iş ortaklıklarını keşfet, koşulları incele ve sana uygun avantajı kullan.',
+              )
+            : t(
+                'Sevdiğin yerler, yeni keşifler ve sana özel avantajlar. Hepsi tek bir yerde.',
+              )}
         </p>
         {landing && (
           <button
@@ -257,7 +268,7 @@ function Story({ landing = false }: { landing?: boolean }) {
               })
             }
           >
-            KoçBenefits’i tanı{' '}
+            {t('KoçBenefits’i tanı')}{' '}
             <span aria-hidden="true">
               <Symbol name="down" />
             </span>
@@ -270,12 +281,12 @@ function Story({ landing = false }: { landing?: boolean }) {
           <div className="card-brand">
             Koç<span>Benefits</span>
           </div>
-          <small>ÖĞRENCİYE AYRICALIK</small>
+          <small>{t('ÖĞRENCİYE AYRICALIK')}</small>
           <div className="membership-card-bottom">
             <strong>
-              Öğrencilerden, öğrencilere.
+              {t('Öğrencilerden, öğrencilere.')}
               <br />
-              <small>TASARIM GÖRSELİ</small>
+              <small>{t('TASARIM GÖRSELİ')}</small>
             </strong>
             <span>
               <Symbol name="star" />
@@ -283,18 +294,19 @@ function Story({ landing = false }: { landing?: boolean }) {
           </div>
         </div>
         <div className="auth-floating-note">
-          <Symbol name="star" /> Küçük ayrıcalıklar. Güzel bir okul hayatı.
+          <Symbol name="star" />{' '}
+          {t('Küçük ayrıcalıklar. Güzel bir okul hayatı.')}
         </div>
       </div>
       {landing && (
-        <div className="landing-highlights" aria-label="KoçBenefits ile">
+        <div className="landing-highlights" aria-label={t('KoçBenefits ile')}>
           <div>
             <span aria-hidden="true">
               <Symbol name="star" />
             </span>
             <p>
-              <strong>Okuluna özel</strong>
-              <small>Koç öğrencileri için iş ortaklıkları</small>
+              <strong>{t('Okuluna özel')}</strong>
+              <small>{t('Koç öğrencileri için iş ortaklıkları')}</small>
             </p>
           </div>
           <div>
@@ -302,8 +314,8 @@ function Story({ landing = false }: { landing?: boolean }) {
               <Symbol name="external" />
             </span>
             <p>
-              <strong>Hepsi bir arada</strong>
-              <small>Avantajlar ve kullanım koşulları tek yerde</small>
+              <strong>{t('Hepsi bir arada')}</strong>
+              <small>{t('Avantajlar ve kullanım koşulları tek yerde')}</small>
             </p>
           </div>
           <div>
@@ -311,14 +323,14 @@ function Story({ landing = false }: { landing?: boolean }) {
               <Symbol name="heart" />
             </span>
             <p>
-              <strong>Beğendiğini kaydet</strong>
-              <small>Favorilerine dilediğinde yeniden ulaş</small>
+              <strong>{t('Beğendiğini kaydet')}</strong>
+              <small>{t('Favorilerine dilediğinde yeniden ulaş')}</small>
             </p>
           </div>
         </div>
       )}
       <p className="auth-story-footer">
-        Koç Okulu 10. sınıf kabinesi tarafından tasarlanan okul projesi.
+        {t('Koç Okulu 10. sınıf kabinesi tarafından tasarlanan okul projesi.')}
       </p>
     </section>
   );
@@ -350,16 +362,19 @@ function Notice({
 function LocalEmail({ enabled }: { enabled: boolean }) {
   return enabled ? (
     <div className="local-email">
-      <span className="demo-tag">YEREL E-POSTA TESTİ</span>
+      <span className="demo-tag">{t('YEREL E-POSTA TESTİ')}</span>
       <p>
-        Bu ortamda e-posta gönderimi yerel posta kutusu üzerinden test edilir;
-        gerçek adreslere gönderilmez.{' '}
+        {t(
+          'Bu ortamda e-posta gönderimi yerel posta kutusu üzerinden test edilir; gerçek adreslere gönderilmez.',
+        )}{' '}
         {['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) ? (
           <a href="http://127.0.0.1:8025" target="_blank" rel="noreferrer">
-            Yerel posta kutusunu aç <Symbol name="external" />
+            {t('Yerel posta kutusunu aç')} <Symbol name="external" />
           </a>
         ) : (
-          'Test e-postalarını sunucunun çalıştığı bilgisayarda http://127.0.0.1:8025 adresinden açabilirsin.'
+          t(
+            'Test e-postalarını sunucunun çalıştığı bilgisayarda http://127.0.0.1:8025 adresinden açabilirsin.',
+          )
         )}
       </p>
     </div>
@@ -416,7 +431,7 @@ function schoolEmailLocalPart(value: string, domain: string): string {
 function SchoolEmailField({ domain }: { domain: string }) {
   return (
     <div className="field">
-      <label htmlFor="email">Okul e-posta adresi</label>
+      <label htmlFor="email">{t('Okul e-posta adresi')}</label>
       <div className="school-email-field">
         <input
           id="email"
@@ -436,7 +451,9 @@ function SchoolEmailField({ domain }: { domain: string }) {
         />
         <span id="email-domain">@{domain}</span>
       </div>
-      <small id="email-hint">Sadece @ işaretinden önceki kısmı yaz.</small>
+      <small id="email-hint">
+        {t('Sadece @ işaretinden önceki kısmı yaz.')}
+      </small>
     </div>
   );
 }
@@ -468,12 +485,12 @@ function AuthForm({
     },
     onSuccess: async (data, action) => {
       setValidation('');
-      setNotice('message' in data ? data.message : 'Giriş yapıldı.');
+      setNotice('message' in data ? t(data.message) : t('Giriş yapıldı.'));
       if (action.kind === 'verify-email' || action.kind === 'reset-password') {
         onFlash(
           'message' in data
-            ? data.message
-            : 'İşlem tamamlandı. Giriş yapabilirsin.',
+            ? t(data.message)
+            : t('İşlem tamamlandı. Giriş yapabilirsin.'),
         );
         // Remove used tokens even if the following session refresh fails.
         navigate('login/student', '', true);
@@ -504,16 +521,16 @@ function AuthForm({
   const needsEmail = !reset && !verify;
   const schoolEmail = register || mode === 'login/student';
   const label = register
-    ? 'Hesap oluştur'
+    ? t('Hesap oluştur')
     : isLogin
-      ? 'Giriş yap'
+      ? t('Giriş yap')
       : reset
-        ? 'Parolayı yenile'
+        ? t('Parolayı yenile')
         : verify
-          ? 'E-postamı doğrula'
+          ? t('E-postamı doğrula')
           : mode === 'forgot-password'
-            ? 'Yenileme bağlantısı gönder'
-            : 'Doğrulama bağlantısı gönder';
+            ? t('Yenileme bağlantısı gönder')
+            : t('Doğrulama bağlantısı gönder');
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -527,7 +544,7 @@ function AuthForm({
     const localPart = schoolEmailLocalPart(emailValue, session.school_domain);
     if (schoolEmail && (!localPart || /[\s@]/.test(localPart))) {
       setValidation(
-        'Okul e-postanın yalnızca @ işaretinden önceki kısmını yaz.',
+        t('Okul e-postanın yalnızca @ işaretinden önceki kısmını yaz.'),
       );
       return;
     }
@@ -541,15 +558,17 @@ function AuthForm({
       email.split('@')[1]?.toLowerCase() !== session.school_domain.toLowerCase()
     ) {
       setValidation(
-        `Kayıt için @${session.school_domain} okul e-posta adresini kullan.`,
+        t('Kayıt için @{domain} okul e-posta adresini kullan.', {
+          domain: session.school_domain,
+        }),
       );
       return;
     }
     if (
       (register || reset) &&
-      ([...passwordValue].length < 15 || [...passwordValue].length > 128)
+      ([...passwordValue].length < 7 || [...passwordValue].length > 15)
     ) {
-      setValidation('Parolan 15–128 karakter uzunluğunda olmalı.');
+      setValidation(t('Parolan 7–15 karakter uzunluğunda olmalı.'));
       return;
     }
     let action: AuthAction;
@@ -591,52 +610,60 @@ function AuthForm({
 
   return (
     <>
-      <div className="audience-switch" aria-label="Giriş alanı">
+      <div className="audience-switch" aria-label={t('Giriş alanı')}>
         <button
           onClick={() => navigate('login/student', route.next)}
           aria-pressed={!admin}
           className={!admin ? 'active' : ''}
         >
-          Öğrenci
+          {t('Öğrenci')}
         </button>
         <button
           onClick={() => navigate('login/admin', route.next)}
           aria-pressed={admin}
           className={admin ? 'active' : ''}
         >
-          Yönetici
+          {t('Yönetici')}
         </button>
       </div>
-      <h2>{titles[mode]}</h2>
+      <h2>{t(titles[mode])}</h2>
       <p className="auth-description">
         {register
-          ? `@${session.school_domain} adresinle kayıt ol. E-posta doğrulaması ve yönetici onayından sonra giriş yapabilirsin.`
+          ? t(
+              '@{domain} adresinle kayıt ol. E-posta doğrulaması ve yönetici onayından sonra giriş yapabilirsin.',
+              { domain: session.school_domain },
+            )
           : admin
-            ? 'Yetkili yönetici hesabın ve parolanla giriş yap.'
+            ? t('Yetkili yönetici hesabın ve parolanla giriş yap.')
             : isLogin
-              ? 'Okul e-postan ve parolanla hesabına giriş yap.'
+              ? t('Okul e-postan ve parolanla hesabına giriş yap.')
               : reset
-                ? 'Hesabın için uzun ve benzersiz bir parola seç.'
+                ? t('Hesabın için uzun ve benzersiz bir parola seç.')
                 : verify
-                  ? 'E-posta adresini doğrulamak için aşağıdaki düğmeye bas. Ardından yönetici onayı gerekir.'
-                  : 'Okul e-posta adresini yaz. Uygun bir hesap varsa bağlantı göndereceğiz.'}
-        {route.next && ' Girişten sonra açmak istediğin sayfaya döneceksin.'}
+                  ? t(
+                      'E-posta adresini doğrulamak için aşağıdaki düğmeye bas. Ardından yönetici onayı gerekir.',
+                    )
+                  : t(
+                      'Okul e-posta adresini yaz. Uygun bir hesap varsa bağlantı göndereceğiz.',
+                    )}
+        {route.next &&
+          ' ' + t('Girişten sonra açmak istediğin sayfaya döneceksin.')}
       </p>
       {!admin && (isLogin || register) && (
-        <div className="auth-tabs" aria-label="Giriş veya kayıt seçimi">
+        <div className="auth-tabs" aria-label={t('Giriş veya kayıt seçimi')}>
           <button
             className={`auth-tab ${isLogin ? 'active' : ''}`}
             aria-pressed={isLogin}
             onClick={() => navigate('login/student', route.next)}
           >
-            Giriş yap
+            {t('Giriş yap')}
           </button>
           <button
             className={`auth-tab ${register ? 'active' : ''}`}
             aria-pressed={register}
             onClick={() => navigate('register', route.next)}
           >
-            Kayıt ol
+            {t('Kayıt ol')}
           </button>
         </div>
       )}
@@ -646,7 +673,9 @@ function AuthForm({
       {notice && <Notice>{notice}</Notice>}
       {(verify || reset) && !route.token ? (
         <Notice error>
-          Bağlantıda doğrulama anahtarı bulunamadı. Yeni bir bağlantı iste.
+          {t(
+            'Bağlantıda doğrulama anahtarı bulunamadı. Yeni bir bağlantı iste.',
+          )}
         </Notice>
       ) : (
         <form className="auth-form" onSubmit={submit}>
@@ -658,7 +687,7 @@ function AuthForm({
             {register && (
               <Field
                 name="name"
-                label="Ad soyad"
+                label={t('Ad soyad')}
                 autoComplete="name"
                 minLength={1}
                 maxLength={120}
@@ -672,8 +701,8 @@ function AuthForm({
                   name={admin ? 'username' : 'email'}
                   label={
                     admin
-                      ? 'Kullanıcı adı veya okul e-postası'
-                      : 'Okul e-posta adresi'
+                      ? t('Kullanıcı adı veya okul e-postası')
+                      : t('Okul e-posta adresi')
                   }
                   type={admin ? 'text' : 'email'}
                   autoComplete="username"
@@ -681,7 +710,9 @@ function AuthForm({
                   hint={
                     admin
                       ? undefined
-                      : `Okul alan adı: @${session.school_domain}`
+                      : t('Okul alan adı: @{domain}', {
+                          domain: session.school_domain,
+                        })
                   }
                 />
               )
@@ -689,21 +720,23 @@ function AuthForm({
             {password && (
               <Field
                 name="password"
-                label={reset ? 'Yeni parola' : 'Parola'}
+                label={reset ? t('Yeni parola') : t('Parola')}
                 type="password"
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
                 hint={
                   isLogin
                     ? undefined
-                    : '15–128 karakter. Boşluk ve Türkçe karakter kullanabilirsin.'
+                    : t(
+                        '7–15 karakter. Boşluk ve Türkçe karakter kullanabilirsin.',
+                      )
                 }
               />
             )}
             {register && !session.registration_open && (
-              <Notice>Kayıtlar şu anda kapalı.</Notice>
+              <Notice>{t('Kayıtlar şu anda kapalı.')}</Notice>
             )}
             <button className="btn btn-primary btn-full" type="submit">
-              {mutation.isPending ? 'İşlem sürüyor…' : label}
+              {mutation.isPending ? t('İşlem sürüyor…') : label}
               <span aria-hidden="true">
                 <Symbol name="right" />
               </span>
@@ -714,7 +747,9 @@ function AuthForm({
       <div className="auth-help">
         {isLogin && (
           <a className="text-link" href="#forgot-password">
-            {admin ? 'Okul hesabımın parolasını unuttum' : 'Parolamı unuttum'}
+            {admin
+              ? t('Okul hesabımın parolasını unuttum')
+              : t('Parolamı unuttum')}
           </a>
         )}
         <a
@@ -722,21 +757,25 @@ function AuthForm({
           href={reset ? '#forgot-password' : '#resend-verification'}
         >
           {reset
-            ? 'Yeni parola bağlantısı iste'
+            ? t('Yeni parola bağlantısı iste')
             : admin
-              ? 'Okul hesabı için doğrulama e-postası gönder'
-              : 'Doğrulama e-postasını yeniden gönder'}
+              ? t('Okul hesabı için doğrulama e-postası gönder')
+              : t('Doğrulama e-postasını yeniden gönder')}
         </a>
         {!isLogin && (
           <a className="text-link" href="#login/student">
-            Girişe dön
+            {t('Girişe dön')}
           </a>
         )}
       </div>
       <p className="auth-security">
         {admin
-          ? 'Parola yenileme ve e-posta doğrulaması yalnızca okul e-postalı hesaplar içindir. Yönetici hesabı bu ekrandan oluşturulamaz.'
-          : 'Hesabın e-posta doğrulaması ve yönetici onayı tamamlandığında etkinleşir. Yönetici hesabı bu ekrandan oluşturulamaz.'}
+          ? t(
+              'Parola yenileme ve e-posta doğrulaması yalnızca okul e-postalı hesaplar içindir. Yönetici hesabı bu ekrandan oluşturulamaz.',
+            )
+          : t(
+              'Hesabın e-posta doğrulaması ve yönetici onayı tamamlandığında etkinleşir. Yönetici hesabı bu ekrandan oluşturulamaz.',
+            )}
       </p>
       <LocalEmail enabled={session.local_email} />
     </>
@@ -801,11 +840,11 @@ function AccountPage({
               disabled={logout.isPending}
               onClick={() => logout.mutate()}
             >
-              {logout.isPending ? 'Çıkılıyor…' : 'Çıkış yap'}
+              {logout.isPending ? t('Çıkılıyor…') : t('Çıkış yap')}
             </button>
             {logout.isError && (
               <Notice error>
-                Çıkış yapılamadı. Bağlantını kontrol edip yeniden dene.
+                {t('Çıkış yapılamadı. Bağlantını kontrol edip yeniden dene.')}
               </Notice>
             )}
           </>
@@ -831,11 +870,11 @@ function AccountPage({
               disabled={logout.isPending}
               onClick={() => logout.mutate()}
             >
-              {logout.isPending ? 'Çıkılıyor…' : 'Çıkış yap'}
+              {logout.isPending ? t('Çıkılıyor…') : t('Çıkış yap')}
             </button>
             {logout.isError && (
               <Notice error>
-                Çıkış yapılamadı. Bağlantını kontrol edip yeniden dene.
+                {t('Çıkış yapılamadı. Bağlantını kontrol edip yeniden dene.')}
               </Notice>
             )}
           </>
@@ -849,7 +888,7 @@ function AccountPage({
         <div className="account-header-actions">
           {user.role === 'admin' && (
             <a className="text-link" href={adminPage ? '#account' : '#admin'}>
-              {adminPage ? 'Hesabım' : 'Hesap yönetimi'}
+              {adminPage ? t('Hesabım') : t('Hesap yönetimi')}
             </a>
           )}
           <button
@@ -857,7 +896,7 @@ function AccountPage({
             disabled={logout.isPending}
             onClick={() => logout.mutate()}
           >
-            {logout.isPending ? 'Çıkılıyor…' : 'Çıkış yap'}
+            {logout.isPending ? t('Çıkılıyor…') : t('Çıkış yap')}
           </button>
         </div>
       </header>
@@ -867,54 +906,64 @@ function AccountPage({
         <AdminAccounts session={session} refresh={refresh} />
       ) : (
         <section className="foundation-card">
-          <p className="eyebrow">HESABIN</p>
-          <h1>Merhaba, {user.name}.</h1>
-          <p>KoçBenefits hesabına giriş yaptın.</p>
+          <p className="eyebrow">{t('HESABIN')}</p>
+          <h1>{t('Merhaba, {name}.', { name: user.name })}</h1>
+          <p>{t('KoçBenefits hesabına giriş yaptın.')}</p>
           <dl className="account-details">
             <div>
-              <dt>{user.username ? 'Kullanıcı adı' : 'Okul e-postası'}</dt>
+              <dt>
+                {user.username ? t('Kullanıcı adı') : t('Okul e-postası')}
+              </dt>
               <dd>{user.username || user.email}</dd>
             </div>
             <div>
-              <dt>Hesap durumu</dt>
+              <dt>{t('Hesap durumu')}</dt>
               <dd>
-                {user.username ? 'Yönetici hesabı' : statusLabels[user.status]}
+                {user.username
+                  ? t('Yönetici hesabı')
+                  : t(statusLabels[user.status])}
               </dd>
             </div>
             {!user.username && (
               <>
                 <div>
-                  <dt>E-posta doğrulaması</dt>
-                  <dd>{user.email_verified ? 'Doğrulandı' : 'Bekliyor'}</dd>
+                  <dt>{t('E-posta doğrulaması')}</dt>
+                  <dd>
+                    {user.email_verified ? t('Doğrulandı') : t('Bekliyor')}
+                  </dd>
                 </div>
                 <div>
-                  <dt>Yönetici onayı</dt>
-                  <dd>{eligibilityLabels[user.eligibility_status]}</dd>
+                  <dt>{t('Yönetici onayı')}</dt>
+                  <dd>{t(eligibilityLabels[user.eligibility_status])}</dd>
                 </div>
               </>
             )}
             <div>
-              <dt>Rol</dt>
-              <dd>{user.role === 'admin' ? 'Yönetici' : 'Öğrenci'}</dd>
+              <dt>{t('Rol')}</dt>
+              <dd>{user.role === 'admin' ? t('Yönetici') : t('Öğrenci')}</dd>
             </div>
           </dl>
+          <LanguageSetting />
           <div className="auth-notice">
-            <strong>Hesabınla KoçBenefits'e bağlısın.</strong>
+            <strong>{t("Hesabınla KoçBenefits'e bağlısın.")}</strong>
             <p>
-              Yayımlanmış avantajlara öğrenci panelinden ulaşabilir, koşullarını
-              inceleyebilir ve favorilerine ekleyebilirsin.
+              {t(
+                'Yayımlanmış avantajlara öğrenci panelinden ulaşabilir, koşullarını inceleyebilir ve favorilerine ekleyebilirsin.',
+              )}
             </p>
             <a className="text-link" href="#overview">
-              Öğrenci paneline git <Symbol name="right" />
+              {t('Öğrenci paneline git')} <Symbol name="right" />
             </a>
           </div>
           {adminPage && user.role !== 'admin' && (
-            <Notice error>Hesap yönetimi için yönetici yetkisi gerekir.</Notice>
+            <Notice error>
+              {t('Hesap yönetimi için yönetici yetkisi gerekir.')}
+            </Notice>
           )}
         </section>
       )}
       <LocalEmail enabled={session.local_email} />
-      <footer>Öğrencilerden, öğrencilere.</footer>
+      <footer>{t('Öğrencilerden, öğrencilere.')}</footer>
     </main>
   );
 }
@@ -957,91 +1006,96 @@ function AdminAccounts({
   });
   return (
     <section className="foundation-card">
-      <p className="eyebrow">YÖNETİM</p>
-      <h2>{verificationOnly ? 'Öğrenci başvuruları' : 'Hesap yönetimi'}</h2>
+      <p className="eyebrow">{t('YÖNETİM')}</p>
+      <h2>
+        {verificationOnly ? t('Öğrenci başvuruları') : t('Hesap yönetimi')}
+      </h2>
       <p>
-        Öğrenci başvurularını incele ve hesap rollerini yönet. E-posta
-        doğrulanmadan verilen onay hesabı etkinleştirmez.
+        {t(
+          'Öğrenci başvurularını incele ve hesap rollerini yönet. E-posta doğrulanmadan verilen onay hesabı etkinleştirmez.',
+        )}
       </p>
       <div className="auth-notice">
-        İşletme ve avantaj yönetimine soldaki menüden ulaşabilirsin.
+        {t('İşletme ve avantaj yönetimine soldaki menüden ulaşabilirsin.')}
       </div>
       {notice && <Notice>{notice}</Notice>}
       <div className="admin-toolbar">
         <label className="field">
-          Hesaplarda ara
+          {t('Hesaplarda ara')}
           <input
             type="search"
             maxLength={100}
             value={q}
-            placeholder="Ad, e-posta veya kullanıcı adı"
+            placeholder={t('Ad, e-posta veya kullanıcı adı')}
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
         <label className="field">
-          Hesap rolü
+          {t('Hesap rolü')}
           <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="">Tüm roller</option>
-            <option value="student">Öğrenci</option>
-            <option value="admin">Yönetici</option>
+            <option value="">{t('Tüm roller')}</option>
+            <option value="student">{t('Öğrenci')}</option>
+            <option value="admin">{t('Yönetici')}</option>
           </select>
         </label>
         <label className="field">
-          Hesap durumu
+          {t('Hesap durumu')}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Tüm durumlar</option>
+            <option value="">{t('Tüm durumlar')}</option>
             {Object.entries(statusLabels).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          Başvuru onayı
+          {t('Başvuru onayı')}
           <select
             value={eligibility}
             onChange={(e) => setEligibility(e.target.value)}
           >
-            <option value="">Tüm başvurular</option>
+            <option value="">{t('Tüm başvurular')}</option>
             {Object.entries(eligibilityLabels).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
       </div>
       {accounts.isPending ? (
-        <p role="status">Hesaplar yükleniyor…</p>
+        <p role="status">{t('Hesaplar yükleniyor…')}</p>
       ) : accounts.isError ? (
         <>
           <Notice error>
-            Hesaplar alınamadı. Oturumun veya bağlantın sona ermiş olabilir.
+            {t(
+              'Hesaplar alınamadı. Oturumun veya bağlantın sona ermiş olabilir.',
+            )}
           </Notice>
           <button
             className="btn btn-secondary"
             onClick={() => void accounts.refetch()}
           >
-            Yeniden dene
+            {t('Yeniden dene')}
           </button>
         </>
       ) : (
         <>
           <p className="account-count">
-            {accounts.data.accounts.length} hesap ·{' '}
-            {
-              accounts.data.accounts.filter(
+            {t('{accounts} hesap · {pending} başvuru bekliyor', {
+              accounts: accounts.data.accounts.length,
+              pending: accounts.data.accounts.filter(
                 (account) =>
                   !account.username && account.eligibility_status === 'pending',
-              ).length
-            }{' '}
-            başvuru bekliyor
+              ).length,
+            })}
           </p>
           {accounts.data.truncated && (
             <Notice>
-              İlk 1000 eşleşme gösteriliyor. Arama ve filtrelerle sonuçları
-              daralt.
+              {t(
+                'İlk 1000 eşleşme gösteriliyor. Arama ve filtrelerle sonuçları daralt.',
+              )}
             </Notice>
           )}
           <div className="admin-account-list">
@@ -1050,7 +1104,7 @@ function AdminAccounts({
                 <div className="admin-account-heading">
                   <h2>{account.name}</h2>
                   <span className={`account-status status-${account.status}`}>
-                    {statusLabels[account.status]}
+                    {t(statusLabels[account.status])}
                   </span>
                 </div>
                 <p className="account-email">
@@ -1059,27 +1113,31 @@ function AdminAccounts({
                 <dl className="account-meta">
                   {account.username ? (
                     <div>
-                      <dt>Hesap türü</dt>
-                      <dd>Özel yönetici</dd>
+                      <dt>{t('Hesap türü')}</dt>
+                      <dd>{t('Özel yönetici')}</dd>
                     </div>
                   ) : (
                     <>
                       <div>
-                        <dt>E-posta</dt>
+                        <dt>{t('E-posta')}</dt>
                         <dd>
                           {account.email_verified
-                            ? 'Doğrulandı'
-                            : 'Doğrulanmadı'}
+                            ? t('Doğrulandı')
+                            : t('Doğrulanmadı')}
                         </dd>
                       </div>
                       <div>
-                        <dt>Onay</dt>
-                        <dd>{eligibilityLabels[account.eligibility_status]}</dd>
+                        <dt>{t('Onay')}</dt>
+                        <dd>
+                          {t(eligibilityLabels[account.eligibility_status])}
+                        </dd>
                       </div>
                       <div>
-                        <dt>Rol</dt>
+                        <dt>{t('Rol')}</dt>
                         <dd>
-                          {account.role === 'admin' ? 'Yönetici' : 'Öğrenci'}
+                          {account.role === 'admin'
+                            ? t('Yönetici')
+                            : t('Öğrenci')}
                         </dd>
                       </div>
                     </>
@@ -1103,8 +1161,8 @@ function AdminAccounts({
                         }
                       >
                         {account.status === 'active'
-                          ? 'Devre dışı bırak'
-                          : 'Hesabı etkinleştir'}
+                          ? t('Devre dışı bırak')
+                          : t('Hesabı etkinleştir')}
                       </button>
                     )}
                   {!account.username &&
@@ -1122,8 +1180,8 @@ function AdminAccounts({
                           disabled={!account.email_verified}
                         >
                           {account.email_verified
-                            ? 'Onayla'
-                            : 'E-posta doğrulaması bekleniyor'}
+                            ? tc('başvuru', 'Onayla')
+                            : t('E-posta doğrulaması bekleniyor')}
                         </button>
                         <button
                           className="btn btn-secondary"
@@ -1135,7 +1193,7 @@ function AdminAccounts({
                             })
                           }
                         >
-                          Reddet
+                          {t('Reddet')}
                         </button>
                       </>
                     )}
@@ -1155,8 +1213,8 @@ function AdminAccounts({
                         }
                       >
                         {account.role === 'admin'
-                          ? 'Öğrenci rolü ver'
-                          : 'Yönetici rolü ver'}
+                          ? t('Öğrenci rolü ver')
+                          : t('Yönetici rolü ver')}
                       </button>
                     )}
                 </div>
@@ -1164,7 +1222,7 @@ function AdminAccounts({
             ))}
           </div>
           {accounts.data.accounts.length === 0 && (
-            <p>Eşleşen hesap bulunamadı.</p>
+            <p>{t('Eşleşen hesap bulunamadı.')}</p>
           )}
         </>
       )}
@@ -1175,7 +1233,7 @@ function AdminAccounts({
           session={session}
           onClose={() => setAction(null)}
           onComplete={async (message) => {
-            setNotice(message);
+            setNotice(t(message));
             setAction(null);
             await client.invalidateQueries({ queryKey: ['accounts'] });
             await client.invalidateQueries({
@@ -1217,15 +1275,15 @@ function AdminConfirmation({
   const description =
     action.kind === 'review'
       ? action.value === 'approved'
-        ? 'Başvuruyu onayla'
-        : 'Başvuruyu reddet'
+        ? t('Başvuruyu onayla')
+        : t('Başvuruyu reddet')
       : action.kind === 'status'
         ? action.value === 'active'
-          ? 'Hesabı etkinleştir'
-          : 'Devre dışı bırak'
+          ? t('Hesabı etkinleştir')
+          : t('Devre dışı bırak')
         : action.value === 'admin'
-          ? 'Yönetici rolü ver'
-          : 'Öğrenci rolü ver';
+          ? t('Yönetici rolü ver')
+          : t('Öğrenci rolü ver');
   const mutation = useMutation({
     mutationFn: async (current_password: string) => {
       const options = {
@@ -1283,28 +1341,34 @@ function AdminConfirmation({
       <p>
         {action.kind === 'status'
           ? action.value === 'disabled'
-            ? 'Bu hesap devre dışı bırakılacak ve mevcut oturumları kapatılacak.'
-            : 'Bu hesabın giriş erişimi yeniden etkinleştirilecek.'
+            ? t(
+                'Bu hesap devre dışı bırakılacak ve mevcut oturumları kapatılacak.',
+              )
+            : t('Bu hesabın giriş erişimi yeniden etkinleştirilecek.')
           : action.kind === 'role'
             ? action.value === 'admin'
-              ? 'Bu hesap diğer kullanıcıların başvurularını ve rollerini yönetebilecek.'
-              : 'Bu hesabın yönetim alanına erişimi kaldırılacak.'
+              ? t(
+                  'Bu hesap diğer kullanıcıların başvurularını ve rollerini yönetebilecek.',
+                )
+              : t('Bu hesabın yönetim alanına erişimi kaldırılacak.')
             : action.value === 'approved'
-              ? 'E-posta doğrulaması da tamamlandığında bu hesap giriş yapabilecek.'
-              : 'Bu başvuru reddedilecek ve öğrenci giriş yapamayacak.'}
+              ? t(
+                  'E-posta doğrulaması da tamamlandığında bu hesap giriş yapabilecek.',
+                )
+              : t('Bu başvuru reddedilecek ve öğrenci giriş yapamayacak.')}
       </p>
       {mutation.isError && <Notice error>{mutation.error.message}</Notice>}
       <form onSubmit={submit}>
         <fieldset disabled={mutation.isPending}>
           <Field
             name="current_password"
-            label="Mevcut yönetici parolan"
+            label={t('Mevcut yönetici parolan')}
             type="password"
             autoComplete="current-password"
           />
           <label className="confirmation-check">
             <input type="checkbox" required />
-            Bu hesap için belirtilen işlemi onaylıyorum.
+            {t('Bu hesap için belirtilen işlemi onaylıyorum.')}
           </label>
           <div className="account-actions">
             <button
@@ -1312,10 +1376,10 @@ function AdminConfirmation({
               type="button"
               onClick={onClose}
             >
-              Vazgeç
+              {t('Vazgeç')}
             </button>
             <button className="btn btn-primary" type="submit">
-              {mutation.isPending ? 'İşleniyor…' : description}
+              {mutation.isPending ? t('İşleniyor…') : description}
             </button>
           </div>
         </fieldset>
@@ -1339,13 +1403,13 @@ function SystemStatus() {
         <Brand />
       </header>
       <section className="foundation-card">
-        <h1>Sistem durumu</h1>
+        <h1>{t('Sistem durumu')}</h1>
         <p role="status">
           {readiness.isPending
-            ? 'Bağlantı kontrol ediliyor…'
+            ? t('Bağlantı kontrol ediliyor…')
             : readiness.isSuccess
-              ? 'API ve PostgreSQL şeması hazır'
-              : 'Bağlantı kurulamadı.'}
+              ? t('API ve PostgreSQL şeması hazır')
+              : t('Bağlantı kurulamadı.')}
         </p>
         <div className="account-actions">
           <button
@@ -1353,10 +1417,10 @@ function SystemStatus() {
             disabled={readiness.isFetching}
             onClick={() => void readiness.refetch()}
           >
-            Bağlantıyı yeniden kontrol et
+            {t('Bağlantıyı yeniden kontrol et')}
           </button>
           <a className="text-link" href="#login/student">
-            Girişe dön
+            {t('Girişe dön')}
           </a>
         </div>
       </section>
@@ -1374,6 +1438,10 @@ export function AuthApp() {
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+  useEffect(() => {
+    if (session.data)
+      syncAccountLanguage(session.data.user, session.data.csrf_token);
+  }, [session.data]);
   useEffect(() => {
     const user = session.data?.user;
     if (!user) return;
@@ -1423,8 +1491,8 @@ export function AuthApp() {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   useEffect(() => {
-    document.title = `${titles[route.mode]} · KoçBenefits`;
-    document.documentElement.lang = 'tr';
+    document.title = `${t(titles[route.mode])} · KoçBenefits`;
+    document.documentElement.lang = getLanguage();
     if (
       [
         'welcome',
@@ -1444,7 +1512,7 @@ export function AuthApp() {
     const result = await session.refetch();
     if (!result.data || result.error)
       throw new Error(
-        'Oturum yenilenemedi. Sayfayı yeniden yükleyip giriş yap.',
+        t('Oturum yenilenemedi. Sayfayı yeniden yükleyip giriş yap.'),
       );
     return result.data;
   }
@@ -1458,13 +1526,13 @@ export function AuthApp() {
         <section className="foundation-card">
           <h1>
             {session.isPending
-              ? 'Merhaba, bağlantı kuruluyor…'
-              : 'Şu anda bağlantı kurulamıyor.'}
+              ? t('Merhaba, bağlantı kuruluyor…')
+              : t('Şu anda bağlantı kurulamıyor.')}
           </h1>
           <p role="status">
             {session.isPending
-              ? 'Güvenli oturumun kontrol ediliyor.'
-              : 'Hesap hizmetine ulaşılamadı. Biraz sonra yeniden dene.'}
+              ? t('Güvenli oturumun kontrol ediliyor.')
+              : t('Hesap hizmetine ulaşılamadı. Biraz sonra yeniden dene.')}
           </p>
           {session.isError && (
             <button
@@ -1472,7 +1540,7 @@ export function AuthApp() {
               disabled={session.isFetching}
               onClick={() => void session.refetch()}
             >
-              {session.isFetching ? 'Bağlanıyor…' : 'Yeniden dene'}
+              {session.isFetching ? t('Bağlanıyor…') : t('Yeniden dene')}
             </button>
           )}
         </section>
@@ -1532,17 +1600,18 @@ export function AuthApp() {
         className="skip-link"
         onClick={() => document.getElementById('auth-content')?.focus()}
       >
-        Giriş formuna geç
+        {t('Giriş formuna geç')}
       </button>
-      <section className="auth-form-area" aria-label="Giriş ve kayıt">
+      <section className="auth-form-area" aria-label={t('Giriş ve kayıt')}>
         <div className="auth-content" id="auth-content" tabIndex={-1}>
           <div className="auth-top-actions">
             <a className="text-link auth-home-link" href="#welcome">
               <span aria-hidden="true">
                 <Symbol name="left" />
               </span>{' '}
-              Ana sayfaya dön
+              {t('Ana sayfaya dön')}
             </a>
+            <LanguageToggle />
             <ThemeToggle />
           </div>
           <AuthForm

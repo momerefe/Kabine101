@@ -1,4 +1,5 @@
 import type { components } from '../api/schema.gen';
+import { t } from '../i18n';
 export type Benefit = components['schemas']['StudentBenefit'];
 export type Catalog = components['schemas']['StudentBenefitList'];
 export type Redemption = components['schemas']['StudentRedemption'];
@@ -14,10 +15,12 @@ export async function studentRequest<T>(
   if (!response.ok)
     throw new Error(
       response.status === 404
-        ? 'Bu avantaj bulunamadı veya artık erişilebilir değil.'
+        ? t('Bu avantaj bulunamadı veya artık erişilebilir değil.')
         : response.status === 401 || response.status === 403
-          ? 'Bu içeriğe erişilemiyor. Oturumunu ve hesap durumunu kontrol et.'
-          : 'İşlem tamamlanamadı. Lütfen yeniden dene.',
+          ? t(
+              'Bu içeriğe erişilemiyor. Oturumunu ve hesap durumunu kontrol et.',
+            )
+          : t('İşlem tamamlanamadı. Lütfen yeniden dene.'),
     );
   return response.json() as Promise<T>;
 }

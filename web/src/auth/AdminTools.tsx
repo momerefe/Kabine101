@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { components } from '../api/schema.gen';
 import { Symbol } from '../Symbol';
+import { t, locale } from '../i18n';
 
 type Settings = components['schemas']['PlatformSettings'];
 type SettingsResponse = components['schemas']['PlatformSettingsResponse'];
@@ -28,12 +29,15 @@ export const auditActionLabels: Record<string, string> = {
   'account.status.active': 'Hesap etkinleştirildi',
   'account.status.disabled': 'Hesap devre dışı bırakıldı',
   'platform.settings': 'Platform ayarları kaydedildi',
+  'calendar.save': 'Takvim etkinliği kaydedildi',
+  'calendar.delete': 'Takvim etkinliği silindi',
 };
 const entityLabels: Record<string, string> = {
   business: 'İşletme',
   benefit: 'Avantaj',
   account: 'Hesap',
   platform: 'Platform',
+  calendar_event: 'Takvim etkinliği',
 };
 export function adminData<T>(result: {
   data?: T;
@@ -43,18 +47,22 @@ export function adminData<T>(result: {
   if (result.error || !result.data) {
     const message =
       result.response.status === 409
-        ? 'Ayarlar başka bir yönetici tarafından değiştirildi. Girdiğin bilgiler korundu. Güncel ayarları yeniden yükleyerek karşılaştır.'
+        ? t(
+            'Ayarlar başka bir yönetici tarafından değiştirildi. Girdiğin bilgiler korundu. Güncel ayarları yeniden yükleyerek karşılaştır.',
+          )
         : result.error &&
             typeof result.error === 'object' &&
             'message' in result.error
-          ? String(result.error.message)
-          : 'Veriler alınamadı. Oturumunu ve bağlantını kontrol edip yeniden dene.';
+          ? t(String(result.error.message))
+          : t(
+              'Veriler alınamadı. Oturumunu ve bağlantını kontrol edip yeniden dene.',
+            );
     throw new Error(message);
   }
   return result.data;
 }
 function time(value: string) {
-  return new Intl.DateTimeFormat('tr-TR', {
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: 'medium',
     ...(value.includes('T') ? { timeStyle: 'short' as const } : {}),
     timeZone: 'Europe/Istanbul',
@@ -65,7 +73,7 @@ function LoadError({ error, retry }: { error: Error; retry: () => void }) {
     <div className="form-error" role="alert">
       <p>{error.message}</p>
       <button className="btn btn-secondary" onClick={retry}>
-        Yeniden dene
+        {t('Yeniden dene')}
       </button>
     </div>
   );
@@ -110,36 +118,37 @@ export function Audit({ accountId }: { accountId: string }) {
   return (
     <div className="management-audit">
       <p>
-        Hesap ve yönetim işlemleri, en yeniden eskiye. Tarih filtreleri İstanbul
-        saatine göre iki günü de kapsar.
+        {t(
+          'Hesap ve yönetim işlemleri, en yeniden eskiye. Tarih filtreleri İstanbul saatine göre iki günü de kapsar.',
+        )}
       </p>
       <div className="admin-toolbar">
         <label className="field">
-          Günlükte ara
+          {t('Günlükte ara')}
           <input
             type="search"
             maxLength={100}
             value={q}
-            placeholder="İşlemi yapan veya kayıt adı"
+            placeholder={t('İşlemi yapan veya kayıt adı')}
             onChange={(e) => change(() => setQ(e.target.value))}
           />
         </label>
         <label className="field">
-          İşlem türü
+          {t('İşlem türü')}
           <select
             value={action}
             onChange={(e) => change(() => setAction(e.target.value))}
           >
-            <option value="">Tüm işlemler</option>
+            <option value="">{t('Tüm işlemler')}</option>
             {Object.entries(auditActionLabels).map(([id, label]) => (
               <option key={id} value={id}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          Başlangıç tarihi
+          {t('Başlangıç tarihi')}
           <input
             type="date"
             value={from}
@@ -148,7 +157,7 @@ export function Audit({ accountId }: { accountId: string }) {
           />
         </label>
         <label className="field">
-          Bitiş tarihi
+          {t('Bitiş tarihi')}
           <input
             type="date"
             value={until}
@@ -159,33 +168,38 @@ export function Audit({ accountId }: { accountId: string }) {
       </div>
       {invalidRange ? (
         <p className="form-error" role="alert">
-          Bitiş tarihi başlangıçtan önce olamaz.
+          {t('Bitiş tarihi başlangıçtan önce olamaz.')}
         </p>
       ) : events.isPending ? (
-        <p role="status">İşlem günlüğü yükleniyor…</p>
+        <p role="status">{t('İşlem günlüğü yükleniyor…')}</p>
       ) : events.isError ? (
         <LoadError error={events.error} retry={() => void events.refetch()} />
       ) : (
         <>
           <p role="status">
-            {events.data.total.toLocaleString('tr-TR')} işlem · Sayfa{' '}
-            {events.data.page} /{' '}
-            {Math.max(1, Math.ceil(events.data.total / events.data.page_size))}
+            {t('{count} işlem · Sayfa {page} / {pages}', {
+              count: events.data.total.toLocaleString(locale()),
+              page: events.data.page,
+              pages: Math.max(
+                1,
+                Math.ceil(events.data.total / events.data.page_size),
+              ),
+            })}
           </p>
           {events.data.events.length ? (
             <div
               className="table-scroll"
               tabIndex={0}
               role="region"
-              aria-label="İşlem günlüğü"
+              aria-label={t('İşlem günlüğü')}
             >
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Tarih · İstanbul</th>
-                    <th scope="col">İşlemi yapan</th>
-                    <th scope="col">İşlem</th>
-                    <th scope="col">Kayıt</th>
+                    <th scope="col">{t('Tarih · İstanbul')}</th>
+                    <th scope="col">{t('İşlemi yapan')}</th>
+                    <th scope="col">{t('İşlem')}</th>
+                    <th scope="col">{t('Kayıt')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -197,14 +211,18 @@ export function Audit({ accountId }: { accountId: string }) {
                         </time>
                       </td>
                       <td>{event.actor_name}</td>
-                      <td>{auditActionLabels[event.action] || event.action}</td>
+                      <td>
+                        {auditActionLabels[event.action]
+                          ? t(auditActionLabels[event.action])
+                          : event.action}
+                      </td>
                       <td>
                         {event.entity_label ||
                           (event.entity_type === 'platform'
-                            ? 'Platform'
-                            : 'Kayıt artık mevcut değil')}
+                            ? t('Platform')
+                            : t('Kayıt artık mevcut değil'))}
                         <small>
-                          {entityLabels[event.entity_type] || 'Diğer'}
+                          {t(entityLabels[event.entity_type] || 'Diğer')}
                         </small>
                       </td>
                     </tr>
@@ -214,20 +232,20 @@ export function Audit({ accountId }: { accountId: string }) {
             </div>
           ) : (
             <section className="admin-empty">
-              <h2>Eşleşen işlem bulunamadı.</h2>
-              <p>Arama veya tarih filtrelerini değiştirebilirsin.</p>
+              <h2>{t('Eşleşen işlem bulunamadı.')}</h2>
+              <p>{t('Arama veya tarih filtrelerini değiştirebilirsin.')}</p>
             </section>
           )}
           <div
             className="account-actions audit-pagination"
-            aria-label="Günlük sayfaları"
+            aria-label={t('Günlük sayfaları')}
           >
             <button
               className="btn btn-secondary"
               disabled={page <= 1 || events.isFetching}
               onClick={() => setPage((value) => value - 1)}
             >
-              Önceki sayfa
+              {t('Önceki sayfa')}
             </button>
             <button
               className="btn btn-secondary"
@@ -237,7 +255,7 @@ export function Audit({ accountId }: { accountId: string }) {
               }
               onClick={() => setPage((value) => value + 1)}
             >
-              Sonraki sayfa
+              {t('Sonraki sayfa')}
             </button>
           </div>
         </>
@@ -254,7 +272,7 @@ export function PlatformSettings({
 }) {
   const settings = useAdminSettings(accountId);
   if (settings.isPending)
-    return <p role="status">Platform ayarları yükleniyor…</p>;
+    return <p role="status">{t('Platform ayarları yükleniyor…')}</p>;
   if (settings.isError && !settings.data)
     return (
       <LoadError error={settings.error} retry={() => void settings.refetch()} />
@@ -267,7 +285,7 @@ export function PlatformSettings({
       reload={async () => {
         const result = await settings.refetch();
         if (result.error || !result.data)
-          throw result.error || new Error('Ayarlar alınamadı.');
+          throw result.error || new Error(t('Ayarlar alınamadı.'));
         return result.data;
       }}
     />
@@ -310,7 +328,7 @@ function SettingsForm({
       ),
     onSuccess: async (data) => {
       setForm({ ...data.settings });
-      setNotice('Platform ayarları kaydedildi.');
+      setNotice(t('Platform ayarları kaydedildi.'));
       setReloaded(null);
       client.setQueryData(['management-settings', accountId], data);
       await Promise.all([
@@ -333,7 +351,7 @@ function SettingsForm({
       setReloaded(await reload());
     } catch (error) {
       setReloadError(
-        error instanceof Error ? error.message : 'Ayarlar alınamadı.',
+        error instanceof Error ? error.message : t('Ayarlar alınamadı.'),
       );
     } finally {
       setReloading(false);
@@ -345,7 +363,7 @@ function SettingsForm({
     setReloadError('');
     const contact = form.support_contact.trim();
     if (!form.platform_name.trim()) {
-      setReloadError('Platform adı boş olamaz.');
+      setReloadError(t('Platform adı boş olamaz.'));
       return;
     }
     const digits = contact.replace(/\D/g, '').length;
@@ -358,7 +376,9 @@ function SettingsForm({
       )
     ) {
       setReloadError(
-        'Destek iletişimi için e-posta, https bağlantısı veya telefon numarası gir.',
+        t(
+          'Destek iletişimi için e-posta, https bağlantısı veya telefon numarası gir.',
+        ),
       );
       return;
     }
@@ -368,15 +388,16 @@ function SettingsForm({
     <section className="platform-settings">
       <div className="settings-intro">
         <div>
-          <span className="eyebrow">PLATFORMUN KONTROLÜ SENDE</span>
-          <h2>Öğrenci deneyimini düzenle.</h2>
+          <span className="eyebrow">{t('PLATFORMUN KONTROLÜ SENDE')}</span>
+          <h2>{t('Öğrenci deneyimini düzenle.')}</h2>
           <p>
-            Duyuruları, yardım bilgilerini ve ana sayfada gösterilen önerileri
-            buradan yönet.
+            {t(
+              'Duyuruları, yardım bilgilerini ve ana sayfada gösterilen önerileri buradan yönet.',
+            )}
           </p>
         </div>
         <span className="settings-saved-version">
-          Kayıt sürümü {form.revision}
+          {t('Kayıt sürümü {revision}', { revision: form.revision })}
         </span>
       </div>
       {notice && (
@@ -406,13 +427,13 @@ function SettingsForm({
                   <Symbol name="grid" />
                 </span>
                 <div>
-                  <h3>Platform kimliği</h3>
-                  <p>Öğrenci ve yönetici panellerindeki platform adı.</p>
+                  <h3>{t('Platform kimliği')}</h3>
+                  <p>{t('Öğrenci ve yönetici panellerindeki platform adı.')}</p>
                 </div>
               </div>
               <label className="field">
                 <span>
-                  Platform adı{' '}
+                  {t('Platform adı')}{' '}
                   <span className="required-star" aria-hidden="true">
                     *
                   </span>
@@ -429,9 +450,9 @@ function SettingsForm({
                 />
               </label>
               <div className="settings-policy">
-                <strong>Öğrenci erişimi</strong>
+                <strong>{t('Öğrenci erişimi')}</strong>
                 <label className="field">
-                  Okul e-posta alan adı
+                  {t('Okul e-posta alan adı')}
                   <input
                     value={initial.school_domain}
                     readOnly
@@ -439,8 +460,9 @@ function SettingsForm({
                   />
                 </label>
                 <p id="domain-help">
-                  Alan adı sunucu yapılandırmasında korunur. Kayıtta okul
-                  e-postası doğrulaması ve yönetici onayı gerekir.
+                  {t(
+                    'Alan adı sunucu yapılandırmasında korunur. Kayıtta okul e-postası doğrulaması ve yönetici onayı gerekir.',
+                  )}
                 </p>
               </div>
             </section>
@@ -450,14 +472,16 @@ function SettingsForm({
                   <Symbol name="heart" />
                 </span>
                 <div>
-                  <h3>Yardım ve iletişim</h3>
+                  <h3>{t('Yardım ve iletişim')}</h3>
                   <p>
-                    Öğrencilerin bir sorunla karşılaştığında göreceği bilgiler.
+                    {t(
+                      'Öğrencilerin bir sorunla karşılaştığında göreceği bilgiler.',
+                    )}
                   </p>
                 </div>
               </div>
               <label className="field">
-                Destek iletişimi
+                {t('Destek iletişimi')}
                 <input
                   name="support_contact"
                   maxLength={254}
@@ -467,11 +491,13 @@ function SettingsForm({
                   }
                 />
                 <small>
-                  E-posta, https bağlantısı veya telefon; boş bırakılabilir.
+                  {t(
+                    'E-posta, https bağlantısı veya telefon; boş bırakılabilir.',
+                  )}
                 </small>
               </label>
               <label className="field">
-                Destek açıklaması
+                {t('Destek açıklaması')}
                 <textarea
                   name="support_message"
                   rows={4}
@@ -480,11 +506,15 @@ function SettingsForm({
                   onChange={(e) =>
                     setForm({ ...form, support_message: e.target.value })
                   }
-                  placeholder="Örneğin: Sorunu bildirirken işletme adını ve karşılaştığın hatayı paylaş."
+                  placeholder={t(
+                    'Örneğin: Sorunu bildirirken işletme adını ve karşılaştığın hatayı paylaş.',
+                  )}
                   aria-describedby="support-message-help"
                 />
                 <small id="support-message-help">
-                  Yardım ve Destek sayfasında görünür. Boş bırakırsan gizlenir.{' '}
+                  {t(
+                    'Yardım ve Destek sayfasında görünür. Boş bırakırsan gizlenir.',
+                  )}{' '}
                   {form.support_message.length}/500
                 </small>
               </label>
@@ -495,15 +525,16 @@ function SettingsForm({
                   <Symbol name="document" />
                 </span>
                 <div>
-                  <h3>Öğrencilere duyuru</h3>
+                  <h3>{t('Öğrencilere duyuru')}</h3>
                   <p>
-                    Giriş yapan öğrencilerin Genel Bakış sayfasında kısa bir
-                    mesaj göster.
+                    {t(
+                      'Giriş yapan öğrencilerin Genel Bakış sayfasında kısa bir mesaj göster.',
+                    )}
                   </p>
                 </div>
               </div>
               <label className="field">
-                Duyuru metni
+                {t('Duyuru metni')}
                 <textarea
                   name="announcement_text"
                   rows={4}
@@ -512,20 +543,24 @@ function SettingsForm({
                   onChange={(e) =>
                     setForm({ ...form, announcement_text: e.target.value })
                   }
-                  placeholder="Öğrencilerle paylaşmak istediğin güncel bilgiyi yaz."
+                  placeholder={t(
+                    'Öğrencilerle paylaşmak istediğin güncel bilgiyi yaz.',
+                  )}
                   aria-describedby="announcement-help"
                 />
                 <small id="announcement-help">
-                  Duyuruyu kaldırmak için metni temizleyip kaydet.{' '}
+                  {t('Duyuruyu kaldırmak için metni temizleyip kaydet.')}{' '}
                   {form.announcement_text.length}/500
                 </small>
               </label>
               <div className="settings-preview">
-                <span className="eyebrow">KAYDETMEDEN ÖNCE ÖNİZLEME</span>
-                <strong>Kabineden duyuru</strong>
+                <span className="eyebrow">
+                  {t('KAYDETMEDEN ÖNCE ÖNİZLEME')}
+                </span>
+                <strong>{t('Kabineden duyuru')}</strong>
                 <p>
                   {form.announcement_text.trim() ||
-                    'Şu anda gösterilecek bir duyuru yok.'}
+                    t('Şu anda gösterilecek bir duyuru yok.')}
                 </p>
               </div>
             </section>
@@ -535,8 +570,10 @@ function SettingsForm({
                   <Symbol name="star" />
                 </span>
                 <div>
-                  <h3>Ana sayfa önerileri</h3>
-                  <p>Öğrencilerin avantajları keşfetmesine yardımcı ol.</p>
+                  <h3>{t('Ana sayfa önerileri')}</h3>
+                  <p>
+                    {t('Öğrencilerin avantajları keşfetmesine yardımcı ol.')}
+                  </p>
                 </div>
               </div>
               <label className="confirmation-check">
@@ -548,73 +585,82 @@ function SettingsForm({
                     setForm({ ...form, show_featured: e.target.checked })
                   }
                 />
-                Öne çıkan önerileri göster
+                {t('Öne çıkan önerileri göster')}
               </label>
               <p className="settings-explanation">
-                Genel Bakış sayfasındaki “Bir göz at, sevebilirsin.” alanını
-                açar. Kapatıldığında avantajlar Keşfet sayfasında erişilebilir
-                kalır.
+                {t(
+                  'Genel Bakış sayfasındaki “Bir göz at, sevebilirsin.” alanını açar. Kapatıldığında avantajlar Keşfet sayfasında erişilebilir kalır.',
+                )}
               </p>
               <a className="text-link" href="#admin/benefits">
-                Öne çıkarılacak avantajları yönet <Symbol name="right" />
+                {t('Öne çıkarılacak avantajları yönet')} <Symbol name="right" />
               </a>
               <div className="settings-policy">
-                <strong>Kaydettiğinde ne olur?</strong>
+                <strong>{t('Kaydettiğinde ne olur?')}</strong>
                 <p>
-                  Değişiklikler tüm öğrencilere sayfaları yenilendiğinde yansır.
-                  Kaydetme işlemi yönetici işlem günlüğüne eklenir.
+                  {t(
+                    'Değişiklikler tüm öğrencilere sayfaları yenilendiğinde yansır. Kaydetme işlemi yönetici işlem günlüğüne eklenir.',
+                  )}
                 </p>
               </div>
             </section>
           </div>
           <div className="account-actions settings-actions">
             <button className="btn btn-primary" type="submit">
-              {save.isPending ? 'Kaydediliyor…' : 'Ayarları kaydet'}
+              {save.isPending ? t('Kaydediliyor…') : t('Ayarları kaydet')}
             </button>
             <button
               className="btn btn-secondary"
               type="button"
               onClick={() => void loadLatest()}
             >
-              {reloading ? 'Yükleniyor…' : 'Güncel ayarları yeniden yükle'}
+              {reloading
+                ? t('Yükleniyor…')
+                : t('Güncel ayarları yeniden yükle')}
             </button>
           </div>
           <p className="settings-save-help">
-            Değişiklikler yalnızca “Ayarları kaydet” düğmesine bastığında
-            uygulanır.
+            {t(
+              'Değişiklikler yalnızca “Ayarları kaydet” düğmesine bastığında uygulanır.',
+            )}
           </p>
         </fieldset>
       </form>
       {reloaded && (
         <div className="auth-notice" role="status">
-          <strong>Sunucudaki güncel ayarlar</strong>
+          <strong>{t('Sunucudaki güncel ayarlar')}</strong>
           <dl className="account-details">
             <div>
-              <dt>Platform adı</dt>
+              <dt>{t('Platform adı')}</dt>
               <dd>{reloaded.settings.platform_name}</dd>
             </div>
             <div>
-              <dt>Destek iletişimi</dt>
-              <dd>{reloaded.settings.support_contact || 'Belirtilmedi'}</dd>
+              <dt>{t('Destek iletişimi')}</dt>
+              <dd>{reloaded.settings.support_contact || t('Belirtilmedi')}</dd>
             </div>
             <div>
-              <dt>Duyuru metni</dt>
-              <dd>{reloaded.settings.announcement_text || 'Gösterilmiyor'}</dd>
-            </div>
-            <div>
-              <dt>Destek açıklaması</dt>
-              <dd>{reloaded.settings.support_message || 'Belirtilmedi'}</dd>
-            </div>
-            <div>
-              <dt>Öne çıkan öneriler</dt>
+              <dt>{t('Duyuru metni')}</dt>
               <dd>
-                {reloaded.settings.show_featured ? 'Gösteriliyor' : 'Gizli'}
+                {reloaded.settings.announcement_text || t('Gösterilmiyor')}
+              </dd>
+            </div>
+            <div>
+              <dt>{t('Destek açıklaması')}</dt>
+              <dd>{reloaded.settings.support_message || t('Belirtilmedi')}</dd>
+            </div>
+            <div>
+              <dt>{t('Öne çıkan öneriler')}</dt>
+              <dd>
+                {reloaded.settings.show_featured
+                  ? t('Gösteriliyor')
+                  : t('Gizli')}
               </dd>
             </div>
           </dl>
           <p>
-            Formundaki bilgiler korundu. Güncel değerlerle devam etmek istersen
-            aşağıdaki düğmeyi kullan.
+            {t(
+              'Formundaki bilgiler korundu. Güncel değerlerle devam etmek istersen aşağıdaki düğmeyi kullan.',
+            )}
           </p>
           <button
             className="btn btn-secondary"
@@ -623,10 +669,10 @@ function SettingsForm({
               setForm({ ...reloaded.settings });
               setReloaded(null);
               save.reset();
-              setNotice('Güncel ayarlar forma yüklendi.');
+              setNotice(t('Güncel ayarlar forma yüklendi.'));
             }}
           >
-            Güncel değerleri forma uygula
+            {t('Güncel değerleri forma uygula')}
           </button>
         </div>
       )}
@@ -645,23 +691,22 @@ export function Analytics({ accountId }: { accountId: string }) {
     ...(data?.benefits.map((benefit) => benefit.view_count) || []),
   );
   const status: Record<string, string> = {
-    active: 'Aktif',
-    scheduled: 'Yakında',
-    expired: 'Süresi doldu',
-    draft: 'Taslak',
-    suspended: 'Askıda',
-    unavailable: 'İşletme etkin değil',
-    published: 'Yayımlanmış',
+    active: t('Aktif'),
+    scheduled: t('Yakında'),
+    expired: t('Süresi doldu'),
+    draft: t('Taslak'),
+    suspended: t('Askıda'),
+    unavailable: t('İşletme etkin değil'),
+    published: t('Yayımlanmış'),
   };
   return (
     <div className="management-analytics">
       <div className="auth-notice">
-        <strong>Görüntüleme ve favori istatistikleri</strong>
+        <strong>{t('Görüntüleme ve favori istatistikleri')}</strong>
         <p>
-          Bu veriler doğrulanmış avantaj kullanımını göstermez. Bir öğrencinin
-          bir avantajı aynı İstanbul gününde tekrar açması tek görüntüleme
-          sayılır. Favoriler mevcut toplamı gösterir; tarih aralığına bağlı
-          değildir.
+          {t(
+            'Bu veriler doğrulanmış avantaj kullanımını göstermez. Bir öğrencinin bir avantajı aynı İstanbul gününde tekrar açması tek görüntüleme sayılır. Favoriler mevcut toplamı gösterir; tarih aralığına bağlı değildir.',
+          )}
         </p>
       </div>
       <button
@@ -669,10 +714,10 @@ export function Analytics({ accountId }: { accountId: string }) {
         disabled={analytics.isFetching}
         onClick={() => void analytics.refetch()}
       >
-        İstatistikleri yenile
+        {t('İstatistikleri yenile')}
       </button>
       {analytics.isPending ? (
-        <p role="status">İstatistikler yükleniyor…</p>
+        <p role="status">{t('İstatistikler yükleniyor…')}</p>
       ) : analytics.isError ? (
         <LoadError
           error={analytics.error}
@@ -682,41 +727,45 @@ export function Analytics({ accountId }: { accountId: string }) {
         data && (
           <>
             <p>
-              Son 30 gün: {time(data.period_start)} – {time(data.period_end)} ·
-              İstanbul
+              {t('Son 30 gün: {from} – {until} · İstanbul', {
+                from: time(data.period_start),
+                until: time(data.period_end),
+              })}
             </p>
             <p className="analytics-generated">
-              Son güncelleme: {time(data.generated_at)}
+              {t('Son güncelleme: {time}', { time: time(data.generated_at) })}
             </p>
             <dl className="analytics-totals">
               <div className="surface">
-                <dt>Görüntüleme · son 30 gün</dt>
-                <dd>{data.totals.views.toLocaleString('tr-TR')}</dd>
+                <dt>{t('Görüntüleme · son 30 gün')}</dt>
+                <dd>{data.totals.views.toLocaleString(locale())}</dd>
               </div>
               <div className="surface">
-                <dt>Mevcut favori</dt>
-                <dd>{data.totals.favorites.toLocaleString('tr-TR')}</dd>
+                <dt>{t('Mevcut favori')}</dt>
+                <dd>{data.totals.favorites.toLocaleString(locale())}</dd>
               </div>
               <div className="surface">
-                <dt>Toplam avantaj</dt>
-                <dd>{data.totals.benefits.toLocaleString('tr-TR')}</dd>
+                <dt>{t('Toplam avantaj')}</dt>
+                <dd>{data.totals.benefits.toLocaleString(locale())}</dd>
               </div>
             </dl>
-            <h2>En çok görüntülenen {data.limit} avantaj</h2>
+            <h2>
+              {t('En çok görüntülenen {limit} avantaj', { limit: data.limit })}
+            </h2>
             {data.benefits.length ? (
               <div
                 className="table-scroll"
                 tabIndex={0}
                 role="region"
-                aria-label="Avantaj istatistikleri"
+                aria-label={t('Avantaj istatistikleri')}
               >
                 <table className="admin-table">
                   <thead>
                     <tr>
-                      <th scope="col">Avantaj / işletme</th>
-                      <th scope="col">Durum</th>
-                      <th scope="col">Görüntüleme · 30 gün</th>
-                      <th scope="col">Mevcut favori</th>
+                      <th scope="col">{t('Avantaj / işletme')}</th>
+                      <th scope="col">{t('Durum')}</th>
+                      <th scope="col">{t('Görüntüleme · 30 gün')}</th>
+                      <th scope="col">{t('Mevcut favori')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -729,7 +778,7 @@ export function Analytics({ accountId }: { accountId: string }) {
                         <td>{status[benefit.status] || benefit.status}</td>
                         <td>
                           <span>
-                            {benefit.view_count.toLocaleString('tr-TR')}
+                            {benefit.view_count.toLocaleString(locale())}
                           </span>
                           <div className="analytics-bar" aria-hidden="true">
                             <span
@@ -740,7 +789,7 @@ export function Analytics({ accountId }: { accountId: string }) {
                           </div>
                         </td>
                         <td>
-                          {benefit.favorite_count.toLocaleString('tr-TR')}
+                          {benefit.favorite_count.toLocaleString(locale())}
                         </td>
                       </tr>
                     ))}
@@ -749,10 +798,11 @@ export function Analytics({ accountId }: { accountId: string }) {
               </div>
             ) : (
               <section className="admin-empty">
-                <h2>Henüz avantaj bulunmuyor.</h2>
+                <h2>{t('Henüz avantaj bulunmuyor.')}</h2>
                 <p>
-                  Avantajlar eklendiğinde görüntüleme ve favori sayıları burada
-                  gösterilecek.
+                  {t(
+                    'Avantajlar eklendiğinde görüntüleme ve favori sayıları burada gösterilecek.',
+                  )}
                 </p>
               </section>
             )}

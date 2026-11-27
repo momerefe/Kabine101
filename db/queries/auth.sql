@@ -76,3 +76,6 @@ SELECT * FROM sessions WHERE token_hash=$1;
 
 -- name: InsertAuthAudit :exec
 INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES ($1,$2,'account',$3);
+
+-- name: SetAccountLanguage :exec
+UPDATE accounts SET language=sqlc.arg(language)::text,updated_at=now() WHERE id=sqlc.arg(id);

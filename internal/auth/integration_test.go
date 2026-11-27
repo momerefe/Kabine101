@@ -32,8 +32,8 @@ import (
 )
 
 const testOrigin = "http://127.0.0.1:5173"
-const testPassword = "Test-only long password 2026!"
-const changedPassword = "Changed long password 2026!"
+const testPassword = "Test-pass 2026!"
+const changedPassword = "Changed-pw 2026"
 
 type testAccount struct {
 	ID                string `json:"id"`
@@ -326,7 +326,7 @@ func TestRegistrationValidationAndGenericResponses(t *testing.T) {
 		}
 		b.post("/api/auth/register", payload).denied(t)
 	}
-	for _, password := range []string{"short", "246813579", strings.Repeat("a", 14), strings.Repeat("a", 129)} {
+	for _, password := range []string{"short", strings.Repeat("a", 6), strings.Repeat("a", 16), strings.Repeat("a", 129)} {
 		b.post("/api/auth/register", map[string]string{"name": "Test", "email": "length@ogrenci.example", "password": password}).denied(t)
 	}
 	for _, name := range []string{"", "   ", strings.Repeat("a", 121), "Test\nInjected", "Test\x00Injected"} {
@@ -705,7 +705,9 @@ func TestDeliveryFailuresDoNotRevealExistingAccounts(t *testing.T) {
 }
 
 const operatorUsername = "SyntheticOperator"
-const operatorPassword = "246813579"
+
+// Longer than the 7–15 normal-account policy allows; valid only for operators.
+const operatorPassword = "Operator only pass 2026"
 
 func (b *browser) operatorLogin(username, password string) testResponse {
 	r := b.post("/api/auth/admin-login", map[string]string{"username": username, "password": password})

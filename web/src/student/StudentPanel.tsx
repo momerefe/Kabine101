@@ -1,5 +1,6 @@
 import { Symbol } from '../Symbol';
 import { ThemeToggle } from '../ThemeToggle';
+import { LanguageSetting, LanguageToggle } from '../LanguageToggle';
 import {
   useEffect,
   useRef,
@@ -23,6 +24,7 @@ import {
 import '../student.css';
 import qrcode from 'qrcode-generator';
 import { benefitImageURL } from '../api/benefit-image';
+import { locale, t } from '../i18n';
 
 qrcode.stringToBytes = (value) => Array.from(new TextEncoder().encode(value));
 
@@ -111,7 +113,8 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 function Contact({ value }: { value?: string }) {
-  if (!value) return <p>Henüz bir destek iletişim bilgisi tanımlanmadı.</p>;
+  if (!value)
+    return <p>{t('Henüz bir destek iletişim bilgisi tanımlanmadı.')}</p>;
   const href = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
     ? `mailto:${value}`
     : /^\+?[\d ()-]{7,}$/.test(value)
@@ -221,7 +224,7 @@ export function StudentPanel({
         className={detail ? 'detail-save' : 'favorite-toggle'}
         aria-pressed={benefit.is_favorite}
         aria-label={
-          benefit.is_favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
+          benefit.is_favorite ? t('Favorilerden çıkar') : t('Favorilere ekle')
         }
         disabled={favorite.isPending}
         onClick={() => {
@@ -230,7 +233,7 @@ export function StudentPanel({
         }}
       >
         <Icon name="heart" />
-        {detail && (benefit.is_favorite ? 'Kaydedildi' : 'Kaydet')}
+        {detail && (benefit.is_favorite ? t('Kaydedildi') : t('Kaydet'))}
       </button>
     );
   }
@@ -238,8 +241,8 @@ export function StudentPanel({
     if (b.status === 'unavailable')
       return (
         <article className="student-unavailable">
-          <h3>Artık erişilemeyen avantaj</h3>
-          <p>Bu avantajın bilgileri artık gösterilemiyor.</p>
+          <h3>{t('Artık erişilemeyen avantaj')}</h3>
+          <p>{t('Bu avantajın bilgileri artık gösterilemiyor.')}</p>
           <Favorite benefit={b} detail />
         </article>
       );
@@ -275,21 +278,29 @@ export function StudentPanel({
             </span>
           )}
           <span className={`student-status student-${b.status}`}>
-            {statusLabels[b.status] || 'Kullanıma kapalı'}
+            {statusLabels[b.status]
+              ? t(statusLabels[b.status])
+              : t('Kullanıma kapalı')}
           </span>
         </a>
         <Favorite benefit={b} />
         <div className="card-content">
           <div className="card-meta">
-            {categories.find(([key]) => key === b.category)?.[1] ||
-              'Diğer avantajlar'}
+            {t(
+              categories.find(([key]) => key === b.category)?.[1] ||
+                'Diğer avantajlar',
+            )}
           </div>
           <h3>
             <a href={`#benefit/${b.id}`}>{b.business_name}</a>
           </h3>
           <p>{b.title}</p>
           <div className="card-bottom">
-            <span>{methodLabels[b.method] || 'Avantaj'}</span>
+            <span>
+              {methodLabels[b.method]
+                ? t(methodLabels[b.method])
+                : t('Avantaj')}
+            </span>
             <Icon name="arrow" />
           </div>
         </div>
@@ -298,16 +309,16 @@ export function StudentPanel({
   }
   const list = route === 'favorites' ? favorites : catalog;
   function Cards({ featured = false }: { featured?: boolean }) {
-    if (list.isPending) return <Empty title="Avantajlar yükleniyor…" />;
+    if (list.isPending) return <Empty title={t('Avantajlar yükleniyor…')} />;
     if (list.isError)
       return (
-        <Empty title="Avantajlara ulaşılamadı">
+        <Empty title={t('Avantajlara ulaşılamadı')}>
           <span>{list.error.message}</span>
           <button
             className="btn btn-secondary"
             onClick={() => void list.refetch()}
           >
-            Yeniden dene
+            {t('Yeniden dene')}
           </button>
         </Empty>
       );
@@ -317,7 +328,9 @@ export function StudentPanel({
     return (
       <>
         {items.length ? (
-          <div className={`benefit-grid${featured ? ' student-featured-grid' : ''}`}>
+          <div
+            className={`benefit-grid${featured ? ' student-featured-grid' : ''}`}
+          >
             {items.map((b) => (
               <Card key={b.id} benefit={b} />
             ))}
@@ -326,23 +339,24 @@ export function StudentPanel({
           <Empty
             title={
               route === 'favorites'
-                ? 'Henüz kaydettiğin bir avantaj yok.'
+                ? t('Henüz kaydettiğin bir avantaj yok.')
                 : featured
-                  ? 'Yeni keşifler için takipte kal.'
+                  ? t('Yeni keşifler için takipte kal.')
                   : q || category
-                    ? 'Aramana uygun bir avantaj bulunamadı.'
-                    : 'Henüz yayımlanmış bir avantaj yok.'
+                    ? t('Aramana uygun bir avantaj bulunamadı.')
+                    : t('Henüz yayımlanmış bir avantaj yok.')
             }
           >
             <a className="text-link" href="#discover">
-              Avantajları keşfet
+              {t('Avantajları keşfet')}
             </a>
           </Empty>
         )}
         {list.data?.truncated && (
           <p className="notice">
-            Sonuçların bir bölümü gösteriliyor. Arama veya kategori seçerek
-            daraltabilirsin.
+            {t(
+              'Sonuçların bir bölümü gösteriliyor. Arama veya kategori seçerek daraltabilirsin.',
+            )}
           </p>
         )}
       </>
@@ -372,7 +386,7 @@ export function StudentPanel({
           className="sr-only"
           htmlFor={header ? 'student-header-search' : 'student-catalog-search'}
         >
-          Avantajlarda ara
+          {t('Avantajlarda ara')}
         </label>
         <input
           id={header ? 'student-header-search' : 'student-catalog-search'}
@@ -380,17 +394,18 @@ export function StudentPanel({
           type="search"
           maxLength={80}
           defaultValue={q}
-          placeholder="Bir avantaj keşfet…"
+          placeholder={t('Bir avantaj keşfet…')}
         />
-        <button type="submit" aria-label="Ara">
+        <button type="submit" aria-label={t('Ara')}>
           <Icon name="arrow" />
         </button>
       </form>
     );
   }
-  const current =
+  const current = t(
     sections.find(([key]) => key === route)?.[1] ||
-    (isDetail ? 'Avantaj detayı' : 'Sayfa bulunamadı');
+      (isDetail ? 'Avantaj detayı' : 'Sayfa bulunamadı'),
+  );
   const platform = settings.data?.platform_name || 'KoçBenefits';
   const nav = (mobile = false) =>
     sections.map(([key, label, short, icon]) => (
@@ -403,7 +418,7 @@ export function StudentPanel({
         aria-current={route === key ? 'page' : undefined}
       >
         <Icon name={icon} />
-        <span>{mobile ? short : label}</span>
+        <span>{t(mobile ? short : label)}</span>
       </a>
     ));
   return (
@@ -416,7 +431,7 @@ export function StudentPanel({
           document.getElementById('student-main')?.focus();
         }}
       >
-        İçeriğe geç
+        {t('İçeriğe geç')}
       </a>
       <aside className="sidebar">
         <a className="brand" href="#overview">
@@ -428,18 +443,19 @@ export function StudentPanel({
           </span>
           <span>
             {platform}
-            <small>ÖĞRENCİYE AYRICALIK</small>
+            <small>{t('ÖĞRENCİYE AYRICALIK')}</small>
           </span>
         </a>
-        <div className="sidebar-label">ÖĞRENCİ PANELİ</div>
+        <div className="sidebar-label">{t('ÖĞRENCİ PANELİ')}</div>
         <nav>{nav()}</nav>
         <div className="sidebar-bottom">
           <div className="school-note">
-            Birlikte, daha avantajlı.<small>Öğrencilerden, öğrencilere.</small>
+            {t('Birlikte, daha avantajlı.')}
+            <small>{t('Öğrencilerden, öğrencilere.')}</small>
           </div>
           {account.role === 'admin' && (
             <a className="text-link" href="#admin/overview">
-              Yönetime dön
+              {t('Yönetime dön')}
             </a>
           )}
           {logout}
@@ -454,9 +470,10 @@ export function StudentPanel({
             </span>
           </a>
           <div className="breadcrumb">
-            Öğrenci paneli <span>/</span> {current}
+            {t('Öğrenci paneli')} <span>/</span> {current}
           </div>
           <Search header />
+          <LanguageToggle />
           <ThemeToggle />
           <a className="account-button" href="#profile">
             <span className="avatar">{account.name.slice(0, 1)}</span>
@@ -471,17 +488,23 @@ export function StudentPanel({
           )}
           {route === 'overview' ? (
             <>
-              <Heading title={`Merhaba, ${account.name.split(' ')[0]}.`}>
-                Küçük ayrıcalıklar, güzel keşifler. Bugün ne yapmak istersin?
+              <Heading
+                title={t('Merhaba, {name}.', {
+                  name: account.name.split(' ')[0],
+                })}
+              >
+                {t(
+                  'Küçük ayrıcalıklar, güzel keşifler. Bugün ne yapmak istersin?',
+                )}
               </Heading>
               {settings.data?.announcement_text && (
                 <aside
                   className="student-announcement"
-                  aria-label="Kabineden duyuru"
+                  aria-label={t('Kabineden duyuru')}
                 >
                   <Symbol name="document" />
                   <div>
-                    <strong>Kabineden duyuru</strong>
+                    <strong>{t('Kabineden duyuru')}</strong>
                     <p>{settings.data.announcement_text}</p>
                   </div>
                 </aside>
@@ -489,20 +512,22 @@ export function StudentPanel({
               <section className="hero">
                 <div className="hero-copy">
                   <div className="eyebrow">
-                    {platform.toLocaleUpperCase('tr-TR')} İLE TANIŞ
+                    {t('{platform} İLE TANIŞ', {
+                      platform: platform.toLocaleUpperCase(locale()),
+                    })}
                   </div>
                   <h2>
-                    Koçlu olmanın
+                    {t('Koçlu olmanın')}
                     <br />
-                    bir de <em>bu yanı var.</em>
+                    {t('bir de')} <em>{t('bu yanı var.')}</em>
                   </h2>
                   <p>
-                    Kahve molandan hafta sonu planına,
+                    {t('Kahve molandan hafta sonu planına,')}
                     <br />
-                    sana özel avantajlar burada.
+                    {t('sana özel avantajlar burada.')}
                   </p>
                   <a className="btn btn-primary" href="#discover">
-                    Avantajları keşfet
+                    {t('Avantajları keşfet')}
                     <Icon name="arrow" />
                   </a>
                 </div>
@@ -510,12 +535,12 @@ export function StudentPanel({
                   <div className="card-back" />
                   <div className="membership-card">
                     <div className="card-brand">{platform}</div>
-                    <small>ÖĞRENCİYE AYRICALIK</small>
+                    <small>{t('ÖĞRENCİYE AYRICALIK')}</small>
                     <div className="membership-card-bottom">
                       <strong>
-                        Öğrencilerden,
+                        {t('Öğrencilerden,')}
                         <br />
-                        öğrencilere.
+                        {t('öğrencilere.')}
                       </strong>
                       <span>
                         <Symbol name="star" />
@@ -523,13 +548,13 @@ export function StudentPanel({
                     </div>
                   </div>
                   <span className="hero-caption">
-                    BİRLİKTE, DAHA AVANTAJLI.
+                    {t('BİRLİKTE, DAHA AVANTAJLI.')}
                   </span>
                 </div>
               </section>
               <section>
                 <div className="section-heading">
-                  <h2>Ne keşfetmek istersin?</h2>
+                  <h2>{t('Ne keşfetmek istersin?')}</h2>
                 </div>
                 <div className="category-grid">
                   {categories.map(([key, label]) => (
@@ -539,7 +564,7 @@ export function StudentPanel({
                       key={key}
                     >
                       <Icon name="compass" />
-                      <span>{label}</span>
+                      <span>{t(label)}</span>
                     </a>
                   ))}
                 </div>
@@ -547,9 +572,9 @@ export function StudentPanel({
               {settings.data?.show_featured !== false && (
                 <section>
                   <div className="section-heading">
-                    <h2>Bir göz at, sevebilirsin.</h2>
+                    <h2>{t('Bir göz at, sevebilirsin.')}</h2>
                     <a className="text-link" href="#discover">
-                      Tümünü gör
+                      {t('Tümünü gör')}
                       <Icon name="arrow" />
                     </a>
                   </div>
@@ -559,18 +584,22 @@ export function StudentPanel({
               <aside className="how-strip">
                 <Icon name="help" />
                 <div>
-                  <h3>Bir avantajı kullanmak çok kolay.</h3>
-                  <p>Keşfet. Koşulları incele. İşletmeye uygun yöntemi seç.</p>
+                  <h3>{t('Bir avantajı kullanmak çok kolay.')}</h3>
+                  <p>
+                    {t(
+                      'Keşfet. Koşulları incele. İşletmeye uygun yöntemi seç.',
+                    )}
+                  </p>
                 </div>
                 <a className="text-link" href="#help">
-                  Nasıl çalışır?
+                  {t('Nasıl çalışır?')}
                 </a>
               </aside>
             </>
           ) : route === 'discover' ? (
             <>
-              <Heading title="Avantajları Keşfet">
-                Yeni favorini bul. Sana uygun avantajı kolayca keşfet.
+              <Heading title={t('Avantajları Keşfet')}>
+                {t('Yeni favorini bul. Sana uygun avantajı kolayca keşfet.')}
               </Heading>
               <section className="catalog-toolbar">
                 <Search />
@@ -579,12 +608,14 @@ export function StudentPanel({
                   disabled={catalog.isFetching}
                   onClick={() => void catalog.refetch()}
                 >
-                  {catalog.isFetching ? 'Yenileniyor…' : 'Avantajları yenile'}
+                  {catalog.isFetching
+                    ? t('Yenileniyor…')
+                    : t('Avantajları yenile')}
                 </button>
                 <div
                   className="filter-row"
                   role="group"
-                  aria-label="Kategori filtresi"
+                  aria-label={t('Kategori filtresi')}
                 >
                   {[['', 'Tümü'], ...categories].map(([key, label]) => (
                     <button
@@ -593,7 +624,7 @@ export function StudentPanel({
                       key={key}
                       onClick={() => discover(q, key)}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
@@ -602,60 +633,65 @@ export function StudentPanel({
             </>
           ) : route === 'favorites' ? (
             <>
-              <Heading title="Favorilerim">
-                Beğendiğin avantajlar, yeniden keşfetmen için burada.
-                Favorilerin hesabına bağlı saklanır.
+              <Heading title={t('Favorilerim')}>
+                {t(
+                  'Beğendiğin avantajlar, yeniden keşfetmen için burada. Favorilerin hesabına bağlı saklanır.',
+                )}
               </Heading>
               <Cards />
             </>
           ) : route === 'history' ? (
             <>
-              <Heading title="Kullanım Geçmişi">
-                Doğrulanmış avantaj kullanımlarının yer alacağı bölüm.
+              <Heading title={t('Kullanım Geçmişi')}>
+                {t('Doğrulanmış avantaj kullanımlarının yer alacağı bölüm.')}
               </Heading>
-              <Empty title="Henüz doğrulanmış bir kullanım yok.">
-                Kod görüntülemek, bağlantı açmak veya QR göstermek kullanım
-                onayı değildir. Bu işlemler kullanım kaydı oluşturmaz.
+              <Empty title={t('Henüz doğrulanmış bir kullanım yok.')}>
+                {t(
+                  'Kod görüntülemek, bağlantı açmak veya QR göstermek kullanım onayı değildir. Bu işlemler kullanım kaydı oluşturmaz.',
+                )}
               </Empty>
             </>
           ) : route === 'profile' ? (
             <>
-              <Heading title="Profil ve Hesap">
-                Hesap bilgilerin ve oturumun.
+              <Heading title={t('Profil ve Hesap')}>
+                {t('Hesap bilgilerin ve oturumun.')}
               </Heading>
               <section className="surface student-profile">
                 <div className="avatar">{account.name.slice(0, 1)}</div>
                 <h2>{account.name}</h2>
                 <dl>
-                  <dt>E-posta</dt>
-                  <dd>{account.email || 'E-postasız yönetici hesabı'}</dd>
-                  <dt>Hesap durumu</dt>
+                  <dt>{t('E-posta')}</dt>
+                  <dd>{account.email || t('E-postasız yönetici hesabı')}</dd>
+                  <dt>{t('Hesap durumu')}</dt>
                   <dd>
                     {account.status === 'active'
-                      ? 'Aktif'
-                      : 'İnceleme gerekiyor'}
+                      ? t('Aktif')
+                      : t('İnceleme gerekiyor')}
                   </dd>
-                  <dt>Rol</dt>
-                  <dd>{account.role === 'admin' ? 'Yönetici' : 'Öğrenci'}</dd>
+                  <dt>{t('Rol')}</dt>
+                  <dd>
+                    {account.role === 'admin' ? t('Yönetici') : t('Öğrenci')}
+                  </dd>
                 </dl>
+                <LanguageSetting />
                 {account.email && (
                   <a className="text-link" href="#forgot-password">
-                    Parolamı yenile
+                    {t('Parolamı yenile')}
                   </a>
                 )}
               </section>
               <section className="surface logout-card">
                 <div>
-                  <h2>Oturum</h2>
-                  <p>Bu cihazdaki oturumunu güvenle kapat.</p>
+                  <h2>{t('Oturum')}</h2>
+                  <p>{t('Bu cihazdaki oturumunu güvenle kapat.')}</p>
                 </div>
                 {logout}
               </section>
             </>
           ) : route === 'help' ? (
             <>
-              <Heading title="Yardım ve Destek">
-                Aradığın yanıtı bul, avantajları kolayca keşfet.
+              <Heading title={t('Yardım ve Destek')}>
+                {t('Aradığın yanıtı bul, avantajları kolayca keşfet.')}
               </Heading>
               <div className="help-layout">
                 <section className="faq-list">
@@ -678,26 +714,26 @@ export function StudentPanel({
                     ],
                   ].map(([title, text]) => (
                     <details key={title}>
-                      <summary>{title}</summary>
-                      <p>{text}</p>
+                      <summary>{t(title)}</summary>
+                      <p>{t(text)}</p>
                     </details>
                   ))}
                 </section>
                 <aside className="surface support-card">
                   <Icon name="help" />
-                  <h2>Bir sorunun mu var?</h2>
+                  <h2>{t('Bir sorunun mu var?')}</h2>
                   {settings.isError ? (
                     <>
-                      <p>Destek bilgileri yüklenemedi.</p>
+                      <p>{t('Destek bilgileri yüklenemedi.')}</p>
                       <button
                         className="btn btn-secondary"
                         onClick={() => void settings.refetch()}
                       >
-                        Yeniden dene
+                        {t('Yeniden dene')}
                       </button>
                     </>
                   ) : settings.isPending ? (
-                    <p>Destek bilgileri yükleniyor…</p>
+                    <p>{t('Destek bilgileri yükleniyor…')}</p>
                   ) : (
                     <>
                       {settings.data?.support_message && (
@@ -721,21 +757,21 @@ export function StudentPanel({
               favorite={(b) => <Favorite benefit={b} detail />}
             />
           ) : (
-            <Empty title="Sayfa bulunamadı.">
+            <Empty title={t('Sayfa bulunamadı.')}>
               <a href="#overview" className="text-link">
-                Genel bakışa dön
+                {t('Genel bakışa dön')}
               </a>
             </Empty>
           )}
         </main>
         <footer className="app-footer">
           <span>
-            {platform} <span className="footer-dot">•</span> Öğrencilerden,
-            öğrencilere.
+            {platform} <span className="footer-dot">•</span>{' '}
+            {t('Öğrencilerden, öğrencilere.')}
           </span>
         </footer>
       </div>
-      <nav className="mobile-nav" aria-label="Mobil ana menü">
+      <nav className="mobile-nav" aria-label={t('Mobil ana menü')}>
         {nav(true)}
       </nav>
     </div>
@@ -835,16 +871,16 @@ function BenefitDetail({
     setPayload(null);
     setManualCopy('');
   }, [detail.dataUpdatedAt, detail.errorUpdatedAt]);
-  if (detail.isPending) return <Empty title="Avantaj yükleniyor…" />;
+  if (detail.isPending) return <Empty title={t('Avantaj yükleniyor…')} />;
   if (detail.isError)
     return (
-      <Empty title="Avantaja ulaşılamadı">
+      <Empty title={t('Avantaja ulaşılamadı')}>
         <span>{detail.error.message}</span>
         <button
           className="btn btn-secondary"
           onClick={() => void detail.refetch()}
         >
-          Yeniden dene
+          {t('Yeniden dene')}
         </button>
       </Empty>
     );
@@ -855,28 +891,28 @@ function BenefitDetail({
     setManualCopy(copied ? '' : value);
     setHint(
       copied
-        ? 'Kopyalandı.'
-        : 'Otomatik kopyalanamadı. Metni seçerek elle kopyalayabilirsin.',
+        ? t('Kopyalandı.')
+        : t('Otomatik kopyalanamadı. Metni seçerek elle kopyalayabilirsin.'),
     );
   };
   const fields = [
-    ['Geçerli ürünler', b.products],
-    ['Geçerli şubeler', b.branches],
-    ['İstisnalar', b.exceptions],
-    ['Öğrenci doğrulaması', b.verification_requirement],
+    [t('Geçerli ürünler'), b.products],
+    [t('Geçerli şubeler'), b.branches],
+    [t('İstisnalar'), b.exceptions],
+    [t('Öğrenci doğrulaması'), b.verification_requirement],
   ];
   const quickFacts = [
     [
-      'Minimum harcama',
+      t('Minimum harcama'),
       b.minimum_spend ? `${b.minimum_spend} ${b.currency}` : '',
     ],
-    ['Başlangıç', b.valid_from],
-    ['Son geçerlilik', b.valid_until],
+    [t('Başlangıç'), b.valid_from],
+    [t('Son geçerlilik'), b.valid_until],
   ].filter(([, value]) => value);
   return (
     <>
       <a className="text-link student-back" href="#discover">
-        <Symbol name="left" /> Avantajlara dön
+        <Symbol name="left" /> {t('Avantajlara dön')}
       </a>
       <div className="student-detail">
         <section
@@ -907,7 +943,9 @@ function BenefitDetail({
             <div className="student-detail-topline">
               <p className="student-detail-business">{b.business_name}</p>
               <span className={`student-status student-${b.status}`}>
-                {statusLabels[b.status] || 'Kullanıma kapalı'}
+                {statusLabels[b.status]
+                  ? t(statusLabels[b.status])
+                  : t('Kullanıma kapalı')}
               </span>
             </div>
             <h1 id="benefit-title">{b.title}</h1>
@@ -917,8 +955,10 @@ function BenefitDetail({
             <div className="student-detail-tools">
               <span className="student-detail-category">
                 <Icon name="compass" />
-                {categories.find(([key]) => key === b.category)?.[1] ||
-                  'Diğer avantajlar'}
+                {t(
+                  categories.find(([key]) => key === b.category)?.[1] ||
+                    'Diğer avantajlar',
+                )}
               </span>
               {favorite(b)}
             </div>
@@ -936,16 +976,22 @@ function BenefitDetail({
         </section>
         <aside
           className="surface student-redemption"
-          aria-label="Avantajı kullan"
+          aria-label={t('Avantajı kullan')}
         >
           <div className="student-redemption-heading">
-            <span className="student-detail-eyebrow">Sana özel avantaj</span>
+            <span className="student-detail-eyebrow">
+              {t('Sana özel avantaj')}
+            </span>
             <h2>{b.perk || b.title}</h2>
-            <p>{methodLabels[b.method]} ile kullanım</p>
+            <p>
+              {t('{method} ile kullanım', {
+                method: methodLabels[b.method] ? t(methodLabels[b.method]) : '',
+              })}
+            </p>
           </div>
           {b.instructions?.length > 0 && (
             <section className="student-quick-instructions">
-              <h3>Nasıl kullanılır?</h3>
+              <h3>{t('Nasıl kullanılır?')}</h3>
               <ol>
                 {b.instructions.map((s, i) => (
                   <li key={i}>{s}</li>
@@ -954,7 +1000,9 @@ function BenefitDetail({
             </section>
           )}
           {b.status !== 'active' ? (
-            <p className="notice">Bu avantaj şu anda kullanıma açık değil.</p>
+            <p className="notice">
+              {t('Bu avantaj şu anda kullanıma açık değil.')}
+            </p>
           ) : !validPayload ? (
             <button
               className="btn btn-primary btn-full"
@@ -965,20 +1013,20 @@ function BenefitDetail({
               }}
             >
               {redemption.isPending
-                ? 'Kontrol ediliyor…'
+                ? t('Kontrol ediliyor…')
                 : b.method === 'code'
-                  ? 'Kodu görüntüle'
+                  ? t('Kodu görüntüle')
                   : b.method === 'qr'
-                    ? 'QR kodunu göster'
+                    ? t('QR kodunu göster')
                     : b.method === 'membership'
-                      ? 'Üyelik bilgisini göster'
-                      : 'Avantaj bağlantısını getir'}
+                      ? t('Üyelik bilgisini göster')
+                      : t('Avantaj bağlantısını getir')}
             </button>
           ) : (
             <div className="student-payload">
               {validPayload.method === 'code' && validPayload.code && (
                 <>
-                  <label htmlFor="student-code">İndirim kodun</label>
+                  <label htmlFor="student-code">{t('İndirim kodun')}</label>
                   <input
                     id="student-code"
                     value={validPayload.code}
@@ -989,7 +1037,7 @@ function BenefitDetail({
                     className="btn btn-primary btn-full"
                     onClick={() => void copy(validPayload.code!)}
                   >
-                    Kodu kopyala
+                    {t('Kodu kopyala')}
                   </button>
                 </>
               )}
@@ -1001,15 +1049,15 @@ function BenefitDetail({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Avantaj bağlantısını aç
+                    {t('Avantaj bağlantısını aç')}
                   </a>
                 ) : (
-                  <p role="alert">Geçerli bir bağlantı tanımlanmadı.</p>
+                  <p role="alert">{t('Geçerli bir bağlantı tanımlanmadı.')}</p>
                 ))}
               {validPayload.method === 'membership' && (
                 <div className="student-membership">
                   {validPayload.membership_label ||
-                    'Üyelik bilgisi tanımlanmadı.'}
+                    t('Üyelik bilgisi tanımlanmadı.')}
                 </div>
               )}
               {validPayload.method === 'qr' && (
@@ -1023,8 +1071,9 @@ function BenefitDetail({
             </p>
           )}
           <p className="redeem-note">
-            Görüntülemek veya bağlantıyı açmak kullanım onayı değildir. Kullanım
-            kaydı oluşturmaz.
+            {t(
+              'Görüntülemek veya bağlantıyı açmak kullanım onayı değildir. Kullanım kaydı oluşturmaz.',
+            )}
           </p>
           <button
             className="btn btn-secondary btn-full"
@@ -1034,12 +1083,12 @@ function BenefitDetail({
               )
             }
           >
-            Avantajı paylaş · bağlantıyı kopyala
+            {t('Avantajı paylaş · bağlantıyı kopyala')}
           </button>
           {hint && <p role="status">{hint}</p>}
           {manualCopy && (
             <input
-              aria-label="Elle kopyalanacak metin"
+              aria-label={t('Elle kopyalanacak metin')}
               className="student-manual-copy"
               readOnly
               value={manualCopy}
@@ -1050,9 +1099,9 @@ function BenefitDetail({
         </aside>
         <section className="student-detail-content">
           <section className="surface student-conditions">
-            <h2>Kullanım koşulları</h2>
+            <h2>{t('Kullanım koşulları')}</h2>
             <p className="student-conditions-intro">
-              Yararlanmadan önce bilmen gerekenler.
+              {t('Yararlanmadan önce bilmen gerekenler.')}
             </p>
             {b.conditions?.length ? (
               <ul>
@@ -1061,7 +1110,7 @@ function BenefitDetail({
                 ))}
               </ul>
             ) : (
-              <p>Ek kullanım koşulu belirtilmedi.</p>
+              <p>{t('Ek kullanım koşulu belirtilmedi.')}</p>
             )}
             <dl>
               {fields
@@ -1075,7 +1124,7 @@ function BenefitDetail({
             </dl>
           </section>
           <small className="student-metadata">
-            İşletme kimliği: {b.business_id}
+            {t('İşletme kimliği: {id}', { id: b.business_id })}
           </small>
         </section>
       </div>
@@ -1097,7 +1146,7 @@ function QR({ content }: { content: string }) {
       <div className="student-qr">
         <svg
           role="img"
-          aria-label="İşletmenin tanımladığı kullanım QR kodu"
+          aria-label={t('İşletmenin tanımladığı kullanım QR kodu')}
           viewBox={`0 0 ${count + 8} ${count + 8}`}
           shapeRendering="crispEdges"
         >
@@ -1109,8 +1158,9 @@ function QR({ content }: { content: string }) {
   } catch {
     return (
       <p role="alert">
-        Tanımlı içerik QR koduna dönüştürülemedi. İşletmenin destek bilgileri
-        üzerinden yardım alabilirsin.
+        {t(
+          'Tanımlı içerik QR koduna dönüştürülemedi. İşletmenin destek bilgileri üzerinden yardım alabilirsin.',
+        )}
       </p>
     );
   }

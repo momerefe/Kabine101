@@ -1,5 +1,6 @@
 import { Symbol } from '../Symbol';
 import { ThemeToggle } from '../ThemeToggle';
+import { LanguageToggle } from '../LanguageToggle';
 import {
   useEffect,
   useRef,
@@ -10,10 +11,12 @@ import {
 } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
+import { t, locale } from '../i18n';
 import { newRecordId } from '../api/record-id';
 import { benefitImageURL } from '../api/benefit-image';
 import { BenefitImageField, type ImageChange } from './BenefitImageField';
 import { Overview } from './Overview';
+import { Calendar } from './Calendar';
 import {
   Analytics,
   Audit,
@@ -27,6 +30,7 @@ type Session = components['schemas']['SessionResponse'];
 const nav = [
   ['overview', 'Yönetici Genel Bakış'],
   ['partners', 'İş Ortaklığı Takibi'],
+  ['calendar', 'Takvim'],
   ['benefits', 'Sponsorluk Yönetimi'],
   ['students', 'Öğrenci Doğrulama'],
   ['usage', 'Kullanım Kayıtları'],
@@ -74,9 +78,15 @@ const states = {
   expired: 'Süresi doldu',
   suspended: 'Askıda',
 };
+// Translates the Turkish labels of the module-level maps at render time.
+function translated(entries: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(entries).map(([key, label]) => [key, t(label)]),
+  );
+}
 function date(value: string) {
-  if (!value) return 'Belirtilmedi';
-  return new Intl.DateTimeFormat('tr-TR', {
+  if (!value) return t('Belirtilmedi');
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: 'medium',
     ...(value.includes('T') ? { timeStyle: 'short' as const } : {}),
     timeZone: 'Europe/Istanbul',
@@ -90,12 +100,16 @@ function check<T>(result: {
   if (result.error || !result.data)
     throw new Error(
       result.response.status === 409
-        ? 'Kayıt başka bir işlemle değişti. Girdiğin bilgiler korundu. Güncel kaydı açıkça yeniden yükle ve değişikliklerini karşılaştır.'
+        ? t(
+            'Kayıt başka bir işlemle değişti. Girdiğin bilgiler korundu. Güncel kaydı açıkça yeniden yükle ve değişikliklerini karşılaştır.',
+          )
         : typeof result.error === 'object' &&
             result.error &&
             'message' in result.error
-          ? String(result.error.message)
-          : 'İşlem tamamlanamadı. Oturumunu ve bağlantını kontrol edip yeniden dene.',
+          ? t(String(result.error.message))
+          : t(
+              'İşlem tamamlanamadı. Oturumunu ve bağlantını kontrol edip yeniden dene.',
+            ),
     );
   return result.data;
 }
@@ -121,9 +135,12 @@ export function Management({
   const section = hashPath.split('/')[1] || 'overview';
   const sponsorship = sponsorshipViews.some(([id]) => id === section);
   const activeSection = sponsorship ? 'benefits' : section;
-  const pageTitle =
-    nav.find(([id]) => id === activeSection)?.[1] || 'Sayfa bulunamadı';
-  const initialStatus = new URLSearchParams(hashSearch).get('status') || '';
+  const pageTitle = t(
+    nav.find(([id]) => id === activeSection)?.[1] || 'Sayfa bulunamadı',
+  );
+  const hashParams = new URLSearchParams(hashSearch);
+  const initialStatus = hashParams.get('status') || '';
+  const initialQuery = (hashParams.get('q') || '').slice(0, 100);
   function close() {
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
@@ -189,7 +206,7 @@ export function Management({
       <aside
         ref={menu}
         className="sidebar"
-        aria-label="Yönetici ana menüsü"
+        aria-label={t('Yönetici ana menüsü')}
         inert={drawer && !open}
       >
         <a className="brand" href="#admin/overview">
@@ -202,10 +219,10 @@ export function Management({
           <span>{settings.data?.settings.platform_name || 'KoçBenefits'}</span>
         </a>
         <div className="sidebar-label">
-          <span>YÖNETİCİ PANELİ</span>
+          <span>{t('YÖNETİCİ PANELİ')}</span>
           <button
             className="menu-pin"
-            aria-label="Menüyü sabitle"
+            aria-label={t('Menüyü sabitle')}
             aria-pressed={pinned}
             onClick={() => setPinned(!pinned)}
           >
@@ -218,33 +235,33 @@ export function Management({
               key={id}
               className={`nav-link ${activeSection === id ? 'active' : ''}`}
               href={`#admin/${id}`}
-              aria-label={label}
-              title={label}
+              aria-label={t(label)}
+              title={t(label)}
               aria-current={activeSection === id ? 'page' : undefined}
               onClick={() => {
                 if (drawer) close();
               }}
             >
               <MenuIcon section={id} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </a>
           ))}
         </nav>
         <button className="mobile-menu-close btn btn-secondary" onClick={close}>
-          Menüyü kapat
+          {t('Menüyü kapat')}
         </button>
         <div className="sidebar-bottom">
-          <a className="nav-link" href="#account" aria-label="Hesabım">
+          <a className="nav-link" href="#account" aria-label={t('Hesabım')}>
             <b className="icon">
               <Symbol name="user" />
             </b>
-            <span>Hesabım</span>
+            <span>{t('Hesabım')}</span>
           </a>
         </div>
       </aside>
       <button
         className="menu-scrim"
-        aria-label="Menüyü kapat"
+        aria-label={t('Menüyü kapat')}
         hidden={!open}
         onClick={close}
       />
@@ -257,10 +274,13 @@ export function Management({
             aria-controls="desktop-nav"
             onClick={() => (open ? close() : setOpen(true))}
           >
-            <Symbol name="menu" /> Menü
+            <Symbol name="menu" /> {t('Menü')}
           </button>
-          <span className="management-breadcrumb">Yönetim / {pageTitle}</span>
+          <span className="management-breadcrumb">
+            {t('Yönetim')} / {pageTitle}
+          </span>
           <div className="management-account">
+            <LanguageToggle />
             <ThemeToggle />
             {session.user?.name} {logout}
           </div>
@@ -271,20 +291,20 @@ export function Management({
         >
           <div className="page-heading admin-heading">
             <div>
-              <div className="admin-eyebrow">YÖNETİM ALANI</div>
+              <div className="admin-eyebrow">{t('YÖNETİM ALANI')}</div>
               <h1>{pageTitle}</h1>
             </div>
           </div>
           {sponsorship && (
             <div className="sponsorship-hub">
               <p>
-                İşletmeleri ve öğrencilere sundukları avantajları buradan yönet.
-                Aktif işletmelerin yayımlanan avantajları öğrenci kataloğunda
-                görünür. Taslaklar ve askıdaki avantajlar öğrencilere açılmaz.
+                {t(
+                  'İşletmeleri ve öğrencilere sundukları avantajları buradan yönet. Aktif işletmelerin yayımlanan avantajları öğrenci kataloğunda görünür. Taslaklar ve askıdaki avantajlar öğrencilere açılmaz.',
+                )}
               </p>
               <nav
                 className="sponsorship-views"
-                aria-label="Sponsorluk bölümleri"
+                aria-label={t('Sponsorluk bölümleri')}
               >
                 {sponsorshipViews.map(([id, label]) => (
                   <a
@@ -293,12 +313,12 @@ export function Management({
                     className={section === id ? 'active' : ''}
                     aria-current={section === id ? 'page' : undefined}
                   >
-                    {label}
+                    {t(label)}
                   </a>
                 ))}
               </nav>
               <h2 className="sponsorship-view-title">
-                {sponsorshipViews.find(([id]) => id === section)?.[1]}
+                {t(sponsorshipViews.find(([id]) => id === section)?.[1] || '')}
               </h2>
             </div>
           )}
@@ -312,14 +332,17 @@ export function Management({
               'archived',
             ].includes(section) ? (
             <Records
-              key={`${section}:${initialStatus}`}
+              key={`${section}:${initialStatus}:${initialQuery}`}
               section={section}
               initialStatus={initialStatus}
+              initialQuery={initialQuery}
               csrf={session.csrf_token}
               accountId={session.user!.id}
             />
           ) : section === 'overview' ? (
             <Overview accountId={session.user!.id} />
+          ) : section === 'calendar' ? (
+            <Calendar accountId={session.user!.id} csrf={session.csrf_token} />
           ) : section === 'audit' ? (
             <Audit accountId={session.user!.id} />
           ) : section === 'analytics' ? (
@@ -333,16 +356,20 @@ export function Management({
             <section className="surface management-intro">
               <h2>
                 {section === 'usage'
-                  ? 'Doğrulanmış kullanım kaydı bulunmuyor.'
-                  : 'Sonraki teslim'}
+                  ? t('Doğrulanmış kullanım kaydı bulunmuyor.')
+                  : t('Sonraki teslim')}
               </h2>
               <p>
                 {section === 'usage'
-                  ? 'Kod veya QR görüntülemek doğrulanmış kullanım sayılmaz. Kullanım doğrulama altyapısı henüz mevcut değil.'
-                  : 'Bu bölüm 3E yönetim bütünlüğü tesliminde gerçek verilerle tamamlanacak.'}
+                  ? t(
+                      'Kod veya QR görüntülemek doğrulanmış kullanım sayılmaz. Kullanım doğrulama altyapısı henüz mevcut değil.',
+                    )
+                  : t(
+                      'Bu bölüm 3E yönetim bütünlüğü tesliminde gerçek verilerle tamamlanacak.',
+                    )}
               </p>
               <a className="text-link" href="#admin/businesses">
-                İşletmelere dön <Symbol name="right" />
+                {t('İşletmelere dön')} <Symbol name="right" />
               </a>
             </section>
           )}
@@ -405,11 +432,13 @@ const blankBenefit = (): Benefit => ({
 function Records({
   section,
   initialStatus,
+  initialQuery,
   csrf,
   accountId,
 }: {
   section: string;
   initialStatus: string;
+  initialQuery: string;
   csrf: string;
   accountId: string;
 }) {
@@ -422,7 +451,7 @@ function Records({
         ? { expired: 'Süresi doldu', suspended: 'Askıda' }
         : states;
   const client = useQueryClient();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery);
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState(() =>
     Object.hasOwn(statusOptions, initialStatus) ? initialStatus : '',
@@ -502,7 +531,7 @@ function Records({
             setPublicationContext(null);
           }}
         >
-          {businessMode ? 'İşletme ekle' : 'Avantaj taslağı ekle'} +
+          {businessMode ? t('İşletme ekle') : t('Avantaj taslağı ekle')} +
         </button>
       </div>
       {notice && (
@@ -512,36 +541,36 @@ function Records({
       )}
       <div className="admin-toolbar">
         <label className="field">
-          Ara
+          {t('Ara')}
           <input
             type="search"
             value={q}
             maxLength={100}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Ad, başlık veya açıklama"
+            placeholder={t('Ad, başlık veya açıklama')}
           />
         </label>
         <label className="field">
-          Kategori
+          {t('Kategori')}
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="">Tüm kategoriler</option>
+            <option value="">{t('Tüm kategoriler')}</option>
             {Object.entries(categories).map(([v, l]) => (
               <option key={v} value={v}>
-                {l}
+                {t(l)}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          Durum
+          {t('Durum')}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Tüm durumlar</option>
+            <option value="">{t('Tüm durumlar')}</option>
             {Object.entries(statusOptions).map(([v, l]) => (
               <option key={v} value={v}>
-                {l}
+                {t(l)}
               </option>
             ))}
           </select>
@@ -549,11 +578,13 @@ function Records({
       </div>
       {listing.data?.truncated && (
         <div className="auth-notice" role="status">
-          İlk 1000 eşleşme gösteriliyor. Arama ve filtrelerle sonuçları daralt.
+          {t(
+            'İlk 1000 eşleşme gösteriliyor. Arama ve filtrelerle sonuçları daralt.',
+          )}
         </div>
       )}
       {listing.isPending ? (
-        <p role="status">Kayıtlar yükleniyor…</p>
+        <p role="status">{t('Kayıtlar yükleniyor…')}</p>
       ) : listing.isError ? (
         <div role="alert" className="form-error">
           {friendlyError(listing.error)}
@@ -561,7 +592,7 @@ function Records({
             className="btn btn-secondary"
             onClick={() => void listing.refetch()}
           >
-            Yeniden dene
+            {t('Yeniden dene')}
           </button>
         </div>
       ) : items?.length ? (
@@ -569,17 +600,17 @@ function Records({
           className="table-scroll"
           tabIndex={0}
           role="region"
-          aria-label="Yönetim kayıtları"
+          aria-label={t('Yönetim kayıtları')}
         >
           <table className="admin-table">
             <thead>
               <tr>
                 <th scope="col">
-                  {businessMode ? 'İşletme' : 'Avantaj / işletme'}
+                  {businessMode ? t('İşletme') : t('Avantaj / işletme')}
                 </th>
-                <th scope="col">Durum</th>
-                <th scope="col">Tarihler</th>
-                <th scope="col">İşlemler</th>
+                <th scope="col">{t('Durum')}</th>
+                <th scope="col">{t('Tarihler')}</th>
+                <th scope="col">{t('İşlemler')}</th>
               </tr>
             </thead>
             <tbody>
@@ -590,17 +621,21 @@ function Records({
                     <small>
                       {'business_name' in item
                         ? item.business_name
-                        : categories[item.category]}
+                        : t(categories[item.category])}
                     </small>
                   </td>
                   <td>
                     <span className="status-badge">
                       {'partnership_status' in item
-                        ? partnership[item.partnership_status]
-                        : states[item.status]}
+                        ? t(partnership[item.partnership_status])
+                        : t(states[item.status])}
                     </span>
                     {'publication_status' in item && (
-                      <small>Yayın: {states[item.publication_status]}</small>
+                      <small>
+                        {t('Yayın: {status}', {
+                          status: t(states[item.publication_status]),
+                        })}
+                      </small>
                     )}
                     {'suspension_reason' in item && item.suspension_reason && (
                       <small>{item.suspension_reason}</small>
@@ -609,16 +644,30 @@ function Records({
                   <td>
                     {'valid_from' in item ? (
                       <>
-                        <small>Başlangıç: {date(item.valid_from)}</small>
-                        <small>Bitiş: {date(item.valid_until)}</small>
+                        <small>
+                          {t('Başlangıç: {date}', {
+                            date: date(item.valid_from),
+                          })}
+                        </small>
+                        <small>
+                          {t('Bitiş: {date}', { date: date(item.valid_until) })}
+                        </small>
                       </>
                     ) : (
-                      <small>Son görüşme: {date(item.last_contact)}</small>
+                      <small>
+                        {t('Son görüşme: {date}', {
+                          date: date(item.last_contact),
+                        })}
+                      </small>
                     )}
                     {'published_at' in item && (
-                      <small>Yayın: {date(item.published_at)}</small>
+                      <small>
+                        {t('Yayın: {date}', { date: date(item.published_at) })}
+                      </small>
                     )}
-                    <small>Güncelleme: {date(item.updated_at)}</small>
+                    <small>
+                      {t('Güncelleme: {date}', { date: date(item.updated_at) })}
+                    </small>
                   </td>
                   <td>
                     <div className="account-actions">
@@ -626,7 +675,7 @@ function Records({
                         className="btn btn-secondary"
                         onClick={() => setDetail(item)}
                       >
-                        Detay
+                        {t('Detay')}
                       </button>
                       <button
                         className="btn btn-secondary"
@@ -637,7 +686,7 @@ function Records({
                           setPublicationContext(null);
                         }}
                       >
-                        Düzenle
+                        {t('Düzenle')}
                       </button>
                       {('partnership_status' in item
                         ? item.partnership_status === 'active'
@@ -659,7 +708,7 @@ function Records({
                             }
                           }}
                         >
-                          Yayınla
+                          {t('Yayınla')}
                         </button>
                       )}
                     </div>
@@ -671,14 +720,14 @@ function Records({
         </div>
       ) : (
         <section className="admin-empty">
-          <h2>Eşleşen kayıt bulunamadı.</h2>
-          <p>Arama ve filtreleri değiştir veya yeni kayıt ekle.</p>
+          <h2>{t('Eşleşen kayıt bulunamadı.')}</h2>
+          <p>{t('Arama ve filtreleri değiştir veya yeni kayıt ekle.')}</p>
         </section>
       )}
       {detail && (
         <section className="surface management-intro">
           <button className="btn btn-secondary" onClick={() => setDetail(null)}>
-            Detayı kapat
+            {t('Detayı kapat')}
           </button>
           <h2>{'name' in detail ? detail.name : detail.title}</h2>
           {'publication_status' in detail &&
@@ -689,7 +738,7 @@ function Records({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Öğrenci detay sayfasını aç <Symbol name="external" />
+                {t('Öğrenci detay sayfasını aç')} <Symbol name="external" />
               </a>
             )}
           <dl className="account-details">
@@ -712,7 +761,7 @@ function Records({
               )
               .map(([key, value]) => (
                 <div key={key}>
-                  <dt>{fieldLabels[key] || key}</dt>
+                  <dt>{fieldLabels[key] ? t(fieldLabels[key]) : key}</dt>
                   <dd>
                     {key === 'image_path' &&
                     (imageUrls[String(value)] ||
@@ -723,7 +772,7 @@ function Records({
                           imageUrls[String(value)] ||
                           benefitImageURL(String(value))
                         }
-                        alt="Kayıt görseli"
+                        alt={t('Kayıt görseli')}
                       />
                     ) : key.endsWith('_at') ||
                       ['valid_from', 'valid_until', 'last_contact'].includes(
@@ -731,28 +780,28 @@ function Records({
                       ) ? (
                       date(String(value))
                     ) : key === 'category' ? (
-                      categories[value as keyof typeof categories]
+                      t(categories[value as keyof typeof categories])
                     ) : key === 'partnership_status' ? (
-                      partnership[value as keyof typeof partnership]
+                      t(partnership[value as keyof typeof partnership])
                     ) : ['status', 'publication_status'].includes(key) ? (
-                      states[value as keyof typeof states]
+                      t(states[value as keyof typeof states])
                     ) : key === 'method' ? (
                       {
-                        code: 'İndirim kodu',
-                        link: 'Bağlantı',
+                        code: t('İndirim kodu'),
+                        link: t('Bağlantı'),
                         qr: 'QR',
-                        membership: 'Üyelik kartı',
+                        membership: t('Üyelik kartı'),
                       }[value as Benefit['method']]
                     ) : Array.isArray(value) ? (
-                      value.join('\n') || 'Belirtilmedi'
+                      value.join('\n') || t('Belirtilmedi')
                     ) : typeof value === 'boolean' ? (
                       value ? (
-                        'Evet'
+                        t('Evet')
                       ) : (
-                        'Hayır'
+                        t('Hayır')
                       )
                     ) : (
-                      String(value) || 'Belirtilmedi'
+                      String(value) || t('Belirtilmedi')
                     )}
                   </dd>
                 </div>
@@ -875,15 +924,16 @@ function BusinessPublication({
       ref={panel}
       tabIndex={-1}
       className="surface management-intro business-publication"
-      aria-label="İşletmenin avantajını yayımla"
+      aria-label={t('İşletmenin avantajını yayımla')}
     >
-      <h2>{business.name} — Sponsorluk yayını</h2>
+      <h2>{t('{name} — Sponsorluk yayını', { name: business.name })}</h2>
       <p>
-        Öğrencilere sunulacak avantajı seç, koşullarını incele ve yayını onayla.
-        Henüz avantaj yoksa indirim bilgilerini ekleyerek oluştur.
+        {t(
+          'Öğrencilere sunulacak avantajı seç, koşullarını incele ve yayını onayla. Henüz avantaj yoksa indirim bilgilerini ekleyerek oluştur.',
+        )}
       </p>
       {result.isPending ? (
-        <p role="status">Avantajlar yükleniyor…</p>
+        <p role="status">{t('Avantajlar yükleniyor…')}</p>
       ) : result.isError ? (
         <div role="alert" className="form-error">
           {friendlyError(result.error)}{' '}
@@ -891,7 +941,7 @@ function BusinessPublication({
             className="btn btn-secondary"
             onClick={() => void result.refetch()}
           >
-            Yeniden dene
+            {t('Yeniden dene')}
           </button>
         </div>
       ) : (
@@ -899,14 +949,17 @@ function BusinessPublication({
           <>
             {!active && (
               <p role="alert">
-                İş ortaklığı durumu: {partnership[current.partnership_status]}.
-                Yayın için işletme aktif olmalı.
+                {t(
+                  'İş ortaklığı durumu: {status}. Yayın için işletme aktif olmalı.',
+                  { status: t(partnership[current.partnership_status]) },
+                )}
               </p>
             )}
             {result.data.truncated && (
               <p role="status">
-                İlk 1000 avantaj gösteriliyor. Tüm avantajlar sekmesindeki
-                aramayla diğer kayıtlara ulaşabilirsin.
+                {t(
+                  'İlk 1000 avantaj gösteriliyor. Tüm avantajlar sekmesindeki aramayla diğer kayıtlara ulaşabilirsin.',
+                )}
               </p>
             )}
             {result.data.benefits.length ? (
@@ -916,10 +969,11 @@ function BusinessPublication({
                     <div>
                       <strong>{benefit.title}</strong>
                       <p>
-                        {benefit.perk || 'İndirim / ayrıcalık henüz girilmedi.'}
+                        {benefit.perk ||
+                          t('İndirim / ayrıcalık henüz girilmedi.')}
                       </p>
                       <span className="status-badge">
-                        {states[benefit.status]}
+                        {t(states[benefit.status])}
                       </span>
                     </div>
                     {benefit.publication_status === 'published' &&
@@ -930,7 +984,7 @@ function BusinessPublication({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Öğrenci sayfası
+                        {t('Öğrenci sayfası')}
                       </a>
                     ) : (
                       <button
@@ -938,14 +992,14 @@ function BusinessPublication({
                         disabled={!active}
                         onClick={() => onSelect(benefit, current)}
                       >
-                        Yayınla
+                        {t('Yayınla')}
                       </button>
                     )}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>Bu işletmeye henüz avantaj eklenmemiş.</p>
+              <p>{t('Bu işletmeye henüz avantaj eklenmemiş.')}</p>
             )}
             {active && (
               <button
@@ -962,14 +1016,14 @@ function BusinessPublication({
                   )
                 }
               >
-                Avantaj oluştur
+                {t('Avantaj oluştur')}
               </button>
             )}
           </>
         )
       )}
       <button className="btn btn-secondary" onClick={onClose}>
-        Kapat
+        {t('Kapat')}
       </button>
     </section>
   );
@@ -1068,22 +1122,30 @@ function Editor({
       publicationIssues.push({
         field: 'business_id',
         message: selectedBusiness
-          ? `İş ortaklığı durumu: ${partnership[selectedBusiness.partnership_status]}. Yayın için Aktif olmalı.`
-          : 'Yayın için aktif bir işletme seçilmeli; işletme bilgileri yüklenmiş olmalı.',
+          ? t('İş ortaklığı durumu: {status}. Yayın için Aktif olmalı.', {
+              status: t(partnership[selectedBusiness.partnership_status]),
+            })
+          : t(
+              'Yayın için aktif bir işletme seçilmeli; işletme bilgileri yüklenmiş olmalı.',
+            ),
       });
     }
     for (const key of ['title', 'description', 'perk'] as const) {
       if (!value[key].trim())
         publicationIssues.push({
           field: key,
-          message: `${fieldLabels[key]} alanını doldur.`,
+          message: t('{field} alanını doldur.', {
+            field: t(fieldLabels[key]),
+          }),
         });
     }
     for (const key of ['conditions', 'instructions'] as const) {
       if (!value[key].some((line) => line.trim()))
         publicationIssues.push({
           field: key,
-          message: `${fieldLabels[key]} alanına en az bir satır ekle.`,
+          message: t('{field} alanına en az bir satır ekle.', {
+            field: t(fieldLabels[key]),
+          }),
         });
     }
     const payloadKey = {
@@ -1096,7 +1158,9 @@ function Editor({
     if (!value[payloadKey].trim()) {
       publicationIssues.push({
         field: payloadKey,
-        message: `${fieldLabels[payloadKey]} alanını doldur.`,
+        message: t('{field} alanını doldur.', {
+          field: t(fieldLabels[payloadKey]),
+        }),
       });
     } else if (value.method === 'link') {
       try {
@@ -1111,8 +1175,9 @@ function Editor({
       } catch {
         publicationIssues.push({
           field: 'target_url',
-          message:
+          message: t(
             'Hedef bağlantı geçerli bir http:// veya https:// adresi olmalı.',
+          ),
         });
       }
     }
@@ -1125,7 +1190,7 @@ function Editor({
     if (value.valid_until && value.valid_until < today)
       publicationIssues.push({
         field: 'valid_until',
-        message: 'Bitiş tarihi geçmiş. Bugünü veya sonraki bir tarihi seç.',
+        message: t('Bitiş tarihi geçmiş. Bugünü veya sonraki bir tarihi seç.'),
       });
     if (
       value.valid_from &&
@@ -1134,7 +1199,7 @@ function Editor({
     )
       publicationIssues.push({
         field: 'valid_until',
-        message: 'Bitiş tarihi başlangıçtan önce olamaz.',
+        message: t('Bitiş tarihi başlangıçtan önce olamaz.'),
       });
   }
   const editor = useRef<HTMLElement>(null);
@@ -1184,7 +1249,7 @@ function Editor({
           );
         } catch (e) {
           throw new Error(
-            `${saved.publication_status === 'draft' ? 'Bilgiler taslak olarak kaydedildi; yayın tamamlanamadı. ' : ''}${friendlyError(e)}`,
+            `${saved.publication_status === 'draft' ? `${t('Bilgiler taslak olarak kaydedildi; yayın tamamlanamadı.')} ` : ''}${friendlyError(e)}`,
             { cause: e },
           );
         }
@@ -1212,12 +1277,14 @@ function Editor({
     onSuccess: async (savedBusiness) => {
       await onSaved(
         action === 'publish'
-          ? 'Avantaj yayımlandı. Öğrenciler Avantajları Keşfet bölümünden ulaşabilir.'
+          ? t(
+              'Avantaj yayımlandı. Öğrenciler Avantajları Keşfet bölümünden ulaşabilir.',
+            )
           : action === 'suspend'
-            ? 'Avantaj askıya alındı.'
+            ? t('Avantaj askıya alındı.')
             : business
-              ? 'İşletme kaydedildi.'
-              : 'Avantaj taslak olarak kaydedildi.',
+              ? t('İşletme kaydedildi.')
+              : t('Avantaj taslak olarak kaydedildi.'),
       );
       if (action === 'business-publish' && savedBusiness)
         onPublishBusiness(savedBusiness);
@@ -1243,7 +1310,9 @@ function Editor({
   async function reload() {
     if (
       !window.confirm(
-        'Girilen değişiklikler yerine sunucudaki güncel kayıt yüklenecek. Devam edilsin mi?',
+        t(
+          'Girilen değişiklikler yerine sunucudaki güncel kayıt yüklenecek. Devam edilsin mi?',
+        ),
       )
     )
       return;
@@ -1260,7 +1329,7 @@ function Editor({
       setError('');
       setAction(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Kayıt yüklenemedi.');
+      setError(e instanceof Error ? e.message : t('Kayıt yüklenemedi.'));
     } finally {
       setLoading(false);
     }
@@ -1273,7 +1342,7 @@ function Editor({
       publicationIssues.find((item) => item.field === key);
     return (
       <label className="field" key={key}>
-        {fieldLabels[key]}
+        {t(fieldLabels[key])}
         {(required || publicationRequired) && (
           <RequiredMark publication={publicationRequired} />
         )}
@@ -1332,7 +1401,7 @@ function Editor({
   ) {
     return (
       <label className="field" key={key}>
-        {fieldLabels[key]}
+        {t(fieldLabels[key])}
         {required && <RequiredMark />}
         <select
           name={key}
@@ -1362,7 +1431,9 @@ function Editor({
     setShowPublicationErrors(true);
     if (publicationIssues.length) {
       setError(
-        'Yayın için aşağıda belirtilen alanları veya iş ortaklığı durumunu düzelt.',
+        t(
+          'Yayın için aşağıda belirtilen alanları veya iş ortaklığı durumunu düzelt.',
+        ),
       );
       const firstField = publicationIssues.find(
         (issue) => issue.field !== 'business_id' || value.revision === 0,
@@ -1387,30 +1458,40 @@ function Editor({
       ref={editor}
       tabIndex={-1}
       className="management-editor"
-      aria-label="Kayıt formu"
+      aria-label={t('Kayıt formu')}
     >
-      <h2>{value.revision ? 'Kaydı düzenle' : 'Yeni kayıt'}</h2>
+      <h2>{value.revision ? t('Kaydı düzenle') : t('Yeni kayıt')}</h2>
       <p className="required-help">
         <RequiredMark />{' '}
         {business
-          ? 'işaretli alanlar kayıt için zorunlu.'
-          : 'işaretli alanlar yayın için zorunlu. Eksik bilgilerle taslak kaydedebilirsin; taslak için işletme, avantaj başlığı ve kullanım yöntemi yeterli.'}
+          ? t('işaretli alanlar kayıt için zorunlu.')
+          : t(
+              'işaretli alanlar yayın için zorunlu. Eksik bilgilerle taslak kaydedebilirsin; taslak için işletme, avantaj başlığı ve kullanım yöntemi yeterli.',
+            )}
       </p>
       <p>
-        İsteğe bağlı tarihler boş bırakılabilir. Tarihler Europe/Istanbul saat
-        dilimindedir.
+        {t(
+          'İsteğe bağlı tarihler boş bırakılabilir. Tarihler Europe/Istanbul saat dilimindedir.',
+        )}
       </p>
       {!business && 'publication_status' in value && (
         <div className="auth-notice">
-          Yayın: {states[value.publication_status]} · Durum:{' '}
-          {states[value.status]}
+          {t('Yayın: {status}', {
+            status: t(states[value.publication_status]),
+          })}{' '}
+          · {t('Durum: {status}', { status: t(states[value.status]) })}
           <br />
-          Başlangıç: {date(value.valid_from)} · Bitiş: {date(value.valid_until)}
+          {t('Başlangıç: {date}', { date: date(value.valid_from) })} ·{' '}
+          {t('Bitiş: {date}', { date: date(value.valid_until) })}
           <br />
-          Koşul inceleme: {date(value.reviewed_at)} · Yayın:{' '}
-          {date(value.published_at)}
+          {t('Koşul inceleme: {date}', {
+            date: date(value.reviewed_at),
+          })}{' '}
+          · {t('Yayın: {date}', { date: date(value.published_at) })}
           {value.suspension_reason && (
-            <p>Askı nedeni: {value.suspension_reason}</p>
+            <p>
+              {t('Askı nedeni: {reason}', { reason: value.suspension_reason })}
+            </p>
           )}
         </div>
       )}
@@ -1423,7 +1504,7 @@ function Editor({
             disabled={loading}
             onClick={() => void reload()}
           >
-            Güncel kaydı yeniden yükle
+            {t('Güncel kaydı yeniden yükle')}
           </button>
         </div>
       )}
@@ -1432,12 +1513,12 @@ function Editor({
           className={`publication-readiness ${showPublicationErrors && publicationIssues.length ? 'has-errors' : ''}`}
           aria-labelledby={requirementsId}
         >
-          <h3 id={requirementsId}>Yayına hazırlık</h3>
+          <h3 id={requirementsId}>{t('Yayına hazırlık')}</h3>
           <p className="publication-business-status">
-            İş ortaklığı:{' '}
+            {t('İş ortaklığı:')}{' '}
             {selectedBusiness
-              ? `${selectedBusiness.name} · ${partnership[selectedBusiness.partnership_status]}`
-              : 'İşletme seçilmedi veya bilgileri yüklenemedi.'}
+              ? `${selectedBusiness.name} · ${t(partnership[selectedBusiness.partnership_status])}`
+              : t('İşletme seçilmedi veya bilgileri yüklenemedi.')}
           </p>
           {publicationIssues.length ? (
             <>
@@ -1449,17 +1530,21 @@ function Editor({
               {selectedBusiness &&
                 selectedBusiness.partnership_status !== 'active' && (
                   <p>
-                    İşletmeler sekmesinden iş ortaklığı durumunu kontrol et.
-                    Avantaj alanlarını doldurmak işletmeyi kendiliğinden aktif
-                    yapmaz.
+                    {t(
+                      'İşletmeler sekmesinden iş ortaklığı durumunu kontrol et. Avantaj alanlarını doldurmak işletmeyi kendiliğinden aktif yapmaz.',
+                    )}
                   </p>
                 )}
             </>
           ) : (
             <p>
               {dirty || value.revision === 0
-                ? 'Yayın alanları tamam. Kaydet ve yayımla düğmesiyle koşulları inceleyip yayını onaylayabilirsin.'
-                : 'Yayın alanları tamam. Koşulları inceleyip yayını onaylayabilirsin.'}
+                ? t(
+                    'Yayın alanları tamam. Kaydet ve yayımla düğmesiyle koşulları inceleyip yayını onaylayabilirsin.',
+                  )
+                : t(
+                    'Yayın alanları tamam. Koşulları inceleyip yayını onaylayabilirsin.',
+                  )}
             </p>
           )}
         </section>
@@ -1472,9 +1557,9 @@ function Editor({
         >
           {business ? (
             <>
-              <Group title="İşletme bilgileri">
+              <Group title={t('İşletme bilgileri')}>
                 {field('name', 'text', true)}
-                {select('category', categories)}
+                {select('category', translated(categories))}
                 {field('description', 'textarea')}
                 {select(
                   'image_path',
@@ -1492,8 +1577,8 @@ function Editor({
                 )}
                 {field('branches', 'textarea')}
               </Group>
-              <Group title="İş ortaklığı takibi">
-                {select('partnership_status', partnership)}
+              <Group title={t('İş ortaklığı takibi')}>
+                {select('partnership_status', translated(partnership))}
                 {field('contact_person')}
                 {field('contact_info')}
                 {field('last_contact', 'date')}
@@ -1502,19 +1587,20 @@ function Editor({
             </>
           ) : (
             <>
-              <Group title="Avantaj bilgileri">
+              <Group title={t('Avantaj bilgileri')}>
                 {value.revision > 0 && (
                   <p>
-                    İşletme sonradan değiştirilemez. Başka bir işletme için yeni
-                    avantaj oluştur.
+                    {t(
+                      'İşletme sonradan değiştirilemez. Başka bir işletme için yeni avantaj oluştur.',
+                    )}
                   </p>
                 )}
                 {select('business_id', {
-                  '': 'İşletme seç',
+                  '': t('İşletme seç'),
                   ...Object.fromEntries(
                     businesses.map((b) => [
                       b.id,
-                      `${b.name} · ${partnership[b.partnership_status]}`,
+                      `${b.name} · ${t(partnership[b.partnership_status])}`,
                     ]),
                   ),
                 })}
@@ -1537,10 +1623,10 @@ function Editor({
                       setValue({ ...value, featured: e.target.checked })
                     }
                   />
-                  Öne çıkar
+                  {t('Öne çıkar')}
                 </label>
               </Group>
-              <Group title="Koşullar ve kapsam">
+              <Group title={t('Koşullar ve kapsam')}>
                 {field('conditions', 'textarea')}
                 {field('products', 'textarea')}
                 {field('branches', 'textarea')}
@@ -1548,12 +1634,12 @@ function Editor({
                 {field('minimum_spend', 'number')}
                 {field('verification_requirement', 'textarea')}
               </Group>
-              <Group title="Kullanım yöntemi">
+              <Group title={t('Kullanım yöntemi')}>
                 {select('method', {
-                  code: 'İndirim kodu',
-                  link: 'Bağlantı',
+                  code: t('İndirim kodu'),
+                  link: t('Bağlantı'),
                   qr: 'QR',
-                  membership: 'Üyelik kartı',
+                  membership: t('Üyelik kartı'),
                 })}
                 {'method' in value &&
                   field(
@@ -1569,23 +1655,23 @@ function Editor({
                 {field('instructions', 'textarea')}
                 {field('support_contact')}
                 <p className="foundation-note">
-                  QR ve kart alanları işletmenin kabul edeceği içeriği kaydeder.
-                  Bu ekran doğrulanmış kullanım veya gerçek kullanım hakkı
-                  üretmez.
+                  {t(
+                    'QR ve kart alanları işletmenin kabul edeceği içeriği kaydeder. Bu ekran doğrulanmış kullanım veya gerçek kullanım hakkı üretmez.',
+                  )}
                 </p>
               </Group>
             </>
           )}
           <div className="account-actions">
             <button type="submit" className="btn btn-primary">
-              {business ? 'Kaydet' : 'Taslak olarak kaydet'}
+              {business ? t('Kaydet') : t('Taslak olarak kaydet')}
             </button>
             <button
               type="button"
               className="btn btn-secondary"
               onClick={onClose}
             >
-              Vazgeç
+              {t('Vazgeç')}
             </button>
             {business &&
               'partnership_status' in value &&
@@ -1604,8 +1690,8 @@ function Editor({
                   }}
                 >
                   {dirty || value.revision === 0
-                    ? 'Kaydet ve yayına devam et'
-                    : 'Yayınla'}
+                    ? t('Kaydet ve yayına devam et')
+                    : t('Yayınla')}
                 </button>
               )}
             {!business && (
@@ -1615,8 +1701,8 @@ function Editor({
                 onClick={requestPublication}
               >
                 {dirty || value.revision === 0
-                  ? 'Kaydet ve yayımla'
-                  : 'Yayınla'}
+                  ? t('Kaydet ve yayımla')
+                  : t('Yayınla')}
               </button>
             )}
             {!business && value.revision > 0 && (
@@ -1628,14 +1714,16 @@ function Editor({
                   onClick={() => {
                     if (dirty) {
                       setError(
-                        'Askıya almadan önce değişiklikleri taslak olarak kaydet.',
+                        t(
+                          'Askıya almadan önce değişiklikleri taslak olarak kaydet.',
+                        ),
                       );
                       return;
                     }
                     setAction('suspend');
                   }}
                 >
-                  Askıya al
+                  {t('Askıya al')}
                 </button>
               </>
             )}
@@ -1657,27 +1745,35 @@ function Editor({
         >
           <h2>
             {action === 'publish'
-              ? 'Yayını onayla'
+              ? t('Yayını onayla')
               : action === 'business-publish'
-                ? 'Kaydet ve yayına devam et'
+                ? t('Kaydet ve yayına devam et')
                 : action === 'suspend'
-                  ? 'Askıya almayı onayla'
-                  : 'Kaydetmeyi onayla'}
+                  ? t('Askıya almayı onayla')
+                  : t('Kaydetmeyi onayla')}
           </h2>
           <p>
             {action === 'business-publish'
-              ? 'İşletme bilgileri kaydedilecek. Ardından öğrencilerin göreceği avantajı seçip yayınını onaylayabilirsin.'
+              ? t(
+                  'İşletme bilgileri kaydedilecek. Ardından öğrencilerin göreceği avantajı seçip yayınını onaylayabilirsin.',
+                )
               : action === 'save'
                 ? needsWarning
                   ? business
-                    ? 'Aktif iş ortaklığını kapatmak bağlı yayımlanmış avantajları askıya alır. Yeniden açmak otomatik yayımlamaz.'
-                    : 'Yayımlanmış avantajı düzenlemek yayını kapatır ve taslak kaydeder. Yeniden koşul incelemesi ve yayın gerekir.'
+                    ? t(
+                        'Aktif iş ortaklığını kapatmak bağlı yayımlanmış avantajları askıya alır. Yeniden açmak otomatik yayımlamaz.',
+                      )
+                    : t(
+                        'Yayımlanmış avantajı düzenlemek yayını kapatır ve taslak kaydeder. Yeniden koşul incelemesi ve yayın gerekir.',
+                      )
                   : business
-                    ? 'İşletme bilgileri kaydedilecek.'
-                    : 'Avantaj yalnızca taslak olarak kaydedilecek.'
+                    ? t('İşletme bilgileri kaydedilecek.')
+                    : t('Avantaj yalnızca taslak olarak kaydedilecek.')
                 : action === 'publish'
-                  ? 'İşletmenin aktif olduğunu, tarihleri, koşulları ve kullanım yöntemini kontrol et. Onayladığında değişiklikler kaydedilip bu avantaj yayımlanacak.'
-                  : 'Avantaj öğrenci erişiminden kaldırılacak.'}
+                  ? t(
+                      'İşletmenin aktif olduğunu, tarihleri, koşulları ve kullanım yöntemini kontrol et. Onayladığında değişiklikler kaydedilip bu avantaj yayımlanacak.',
+                    )
+                  : t('Avantaj öğrenci erişiminden kaldırılacak.')}
           </p>
           {action === 'publish' && (
             <>
@@ -1696,15 +1792,16 @@ function Editor({
                   checked={reviewed}
                   onChange={(e) => setReviewed(e.target.checked)}
                 />
-                Koşulları, kapsamı ve kullanım bilgilerini inceledim; yayını
-                onaylıyorum.
+                {t(
+                  'Koşulları, kapsamı ve kullanım bilgilerini inceledim; yayını onaylıyorum.',
+                )}
                 <RequiredMark />
               </label>
             </>
           )}
           {action === 'suspend' && (
             <label className="field">
-              Askıya alma nedeni
+              {t('Askıya alma nedeni')}
               <RequiredMark />
               <textarea
                 required
@@ -1727,7 +1824,7 @@ function RequiredMark({ publication = false }: { publication?: boolean }) {
         *
       </span>
       <span className="sr-only">
-        {publication ? ' (Yayın için zorunlu)' : ' (Zorunlu)'}
+        {publication ? ` ${t('(Yayın için zorunlu)')}` : ` ${t('(Zorunlu)')}`}
       </span>
     </>
   );
@@ -1785,14 +1882,14 @@ function Confirmation({
           disabled={pending}
           onClick={onClose}
         >
-          Vazgeç
+          {t('Vazgeç')}
         </button>
         <button
           className="btn btn-primary"
           disabled={pending || !ready}
           onClick={onConfirm}
         >
-          {pending ? 'İşlem sürüyor…' : 'Onayla'}
+          {pending ? t('İşlem sürüyor…') : t('Onayla')}
         </button>
       </div>
     </dialog>
@@ -1936,6 +2033,12 @@ function MenuIcon({ section }: { section: string }) {
       </>
     ),
     audit: <path d="M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1" />,
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4m8-4v4M7.5 14h1m3 0h1m3 0h1m-9 3.5h1m3 0h1" />
+      </>
+    ),
     settings: (
       <>
         <circle cx="12" cy="12" r="4" />
@@ -1962,5 +2065,5 @@ function MenuIcon({ section }: { section: string }) {
 function friendlyError(error: unknown) {
   return error instanceof Error && error.name !== 'TypeError'
     ? error.message
-    : 'İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene.';
+    : t('İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene.');
 }

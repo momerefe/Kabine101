@@ -15,19 +15,27 @@ import (
 
 const passwordMemory uint32 = 64 * 1024
 
+// Normal (school email) accounts choose 7–15 character passwords, as decided by
+// the project owner on 27 November 2026. Sign-in does not re-check length, so
+// passwords set under the earlier 15–128 rule keep working.
+const (
+	PasswordMinimum = 7
+	PasswordMaximum = 15
+)
+
 func validPassword(password string) bool {
-	return validPasswordLength(password, 15)
+	return validPasswordLength(password, PasswordMinimum, PasswordMaximum)
 }
 
-func validPasswordLength(password string, minimum int) bool {
+func validPasswordLength(password string, minimum, maximum int) bool {
 	n := utf8.RuneCountInString(password)
-	return utf8.ValidString(password) && n >= minimum && n <= 128 && !strings.ContainsRune(password, 0)
+	return utf8.ValidString(password) && n >= minimum && n <= maximum && !strings.ContainsRune(password, 0)
 }
 
 // HashPassword uses the RFC 9106 memory-constrained Argon2id parameters.
 func HashPassword(password string) (string, error) {
 	if !validPassword(password) {
-		return "", errors.New("password must contain 15 to 128 characters")
+		return "", errors.New("password must contain 7 to 15 characters")
 	}
 	return hashPassword(password)
 }
@@ -35,7 +43,7 @@ func HashPassword(password string) (string, error) {
 // HashOperatorPassword is restricted to privately provisioned operator accounts.
 // Student and school-email administrator passwords retain the normal policy.
 func HashOperatorPassword(password string) (string, error) {
-	if !validPasswordLength(password, 8) {
+	if !validPasswordLength(password, 8, 128) {
 		return "", errors.New("operator password must contain 8 to 128 characters")
 	}
 	return hashPassword(password)

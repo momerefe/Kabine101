@@ -1235,6 +1235,53 @@
             'application/json':
               'schema':
                 '$ref': '#/components/schemas/Error'
+  '/api/auth/language':
+    'post':
+      'operationId': 'setLanguage'
+      'description': 'Stores the signed-in account interface language. Requires trusted Origin, application/json and CSRF token.'
+      'parameters':
+        - 'in': 'header'
+          'name': 'X-CSRF-Token'
+          'required': true
+          'schema':
+            'type': 'string'
+      'requestBody':
+        'required': true
+        'content':
+          'application/json':
+            'schema':
+              '$ref': '#/components/schemas/LanguageRequest'
+      'responses':
+        '200':
+          'description': 'Success'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/LoginResponse'
+        '400':
+          'description': 'Invalid input'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '401':
+          'description': 'Login required'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '403':
+          'description': 'Access or CSRF denied'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
+        '503':
+          'description': 'Service unavailable'
+          'content':
+            'application/json':
+              'schema':
+                '$ref': '#/components/schemas/Error'
   '/api/auth/verify-email':
     'post':
       'operationId': 'verifyEmail'
@@ -2188,6 +2235,218 @@
           application/json:
             schema:
               $ref: '#/components/schemas/SuspendBenefitRequest'
+  /api/admin/calendar:
+    get:
+      operationId: getAdminCalendar
+      description:
+        Administrator calendar for an inclusive Istanbul date window of at most 93 days. Returns administrator-entered events and
+        read-only milestones derived from benefit validity dates and the last recorded business contact.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            x-go-type: string
+        - name: until
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            x-go-type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarResponse'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/calendar/events/{id}:
+    put:
+      operationId: putCalendarEvent
+      description: Administrator and CSRF required. Revision 0 creates the event with the client-generated id; otherwise the revision must match.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarEventResponse'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            x-go-type: string
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarEventWrite'
+  /api/admin/calendar/events/{id}/delete:
+    post:
+      operationId: deleteCalendarEvent
+      description: Administrator and CSRF required. Deletes the event when the revision matches; the audit entry is kept.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarDeleteResponse'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            x-go-type: string
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarDeleteRequest'
 'components':
   'securitySchemes':
     'sessionCookie':
@@ -2219,7 +2478,10 @@
         - 'status'
         - 'email_verified'
         - 'eligibility_status'
+        - 'language'
       'properties':
+        'language':
+          '$ref': '#/components/schemas/Language'
         'id':
           'type': 'string'
         'name':
@@ -2326,6 +2588,22 @@
           'type': 'string'
         'password':
           'type': 'string'
+        'language':
+          '$ref': '#/components/schemas/Language'
+    'Language':
+      'type': 'string'
+      'description': 'Interface language.'
+      'enum':
+        - 'tr'
+        - 'en'
+    'LanguageRequest':
+      'type': 'object'
+      'additionalProperties': false
+      'required':
+        - 'language'
+      'properties':
+        'language':
+          '$ref': '#/components/schemas/Language'
     'LoginRequest':
       'type': 'object'
       'additionalProperties': false
@@ -3299,3 +3577,174 @@
         current_password:
           type: string
       additionalProperties: false
+    CalendarEventKind:
+      type: string
+      enum:
+        - meeting
+        - agreement_start
+        - agreement_end
+        - other
+    CalendarEventWrite:
+      type: object
+      additionalProperties: false
+      required:
+        - revision
+        - kind
+        - title
+        - event_date
+        - start_time
+        - end_time
+        - business_id
+        - location
+        - notes
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        kind:
+          $ref: '#/components/schemas/CalendarEventKind'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        event_date:
+          type: string
+          format: date
+          x-go-type: string
+        start_time:
+          type: string
+          description: HH:MM (Europe/Istanbul) or empty for an all-day event.
+        end_time:
+          type: string
+          description: HH:MM not before start_time, or empty.
+        business_id:
+          type: string
+          description: Business uuid or empty string.
+        location:
+          type: string
+          maxLength: 200
+        notes:
+          type: string
+          maxLength: 2000
+    CalendarEvent:
+      type: object
+      required:
+        - id
+        - revision
+        - kind
+        - title
+        - event_date
+        - start_time
+        - end_time
+        - business_id
+        - business_name
+        - location
+        - notes
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          x-go-type: string
+        revision:
+          type: integer
+          minimum: 1
+        kind:
+          $ref: '#/components/schemas/CalendarEventKind'
+        title:
+          type: string
+        event_date:
+          type: string
+          format: date
+          x-go-type: string
+        start_time:
+          type: string
+        end_time:
+          type: string
+        business_id:
+          type: string
+        business_name:
+          type: string
+        location:
+          type: string
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CalendarMilestone:
+      type: object
+      required:
+        - kind
+        - milestone_date
+        - record_id
+        - title
+        - business_name
+        - status
+      properties:
+        kind:
+          type: string
+          enum:
+            - benefit_start
+            - benefit_end
+            - business_contact
+        milestone_date:
+          type: string
+          format: date
+          x-go-type: string
+        record_id:
+          type: string
+          format: uuid
+          x-go-type: string
+        title:
+          type: string
+        business_name:
+          type: string
+        status:
+          type: string
+          description: Benefit publication status or business partnership status.
+    CalendarResponse:
+      type: object
+      required:
+        - events
+        - milestones
+        - truncated
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarEvent'
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarMilestone'
+        truncated:
+          type: boolean
+    CalendarEventResponse:
+      type: object
+      required:
+        - event
+      properties:
+        event:
+          $ref: '#/components/schemas/CalendarEvent'
+    CalendarDeleteRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - revision
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+    CalendarDeleteResponse:
+      type: object
+      required:
+        - deleted
+      properties:
+        deleted:
+          type: boolean

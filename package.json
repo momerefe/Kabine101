@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "check": "tsc --noEmit && eslint web/src",
+    "check": "tsc --noEmit && eslint web/src && node tools/check-i18n.mjs",
     "format:check": "prettier --check web/src api/*.yaml",
     "generate:api": "openapi-typescript api/openapi.yaml -o web/src/api/schema.gen.ts && prettier --write web/src/api/schema.gen.ts"
   },

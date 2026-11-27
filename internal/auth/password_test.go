@@ -8,7 +8,7 @@ import (
 )
 
 func TestPasswordHashIsSaltedAndVerifiesOnlyOriginal(t *testing.T) {
-	password := "A long private password 314159"
+	password := "Private pw 3141"
 	first, err := HashPassword(password)
 	if err != nil {
 		t.Fatal(err)
@@ -31,12 +31,12 @@ func TestPasswordHashIsSaltedAndVerifiesOnlyOriginal(t *testing.T) {
 }
 
 func TestPasswordPolicyUsesCharactersAndBoundedInput(t *testing.T) {
-	for _, p := range []string{strings.Repeat("x", 14), strings.Repeat("ş", 129), "password contains\x00a nul", string([]byte{0xff})} {
+	for _, p := range []string{strings.Repeat("x", 6), strings.Repeat("ş", 16), strings.Repeat("x", 128), "pass\x00word", string([]byte{0xff})} {
 		if validPassword(p) {
 			t.Fatal("invalid password accepted")
 		}
 	}
-	for _, p := range []string{strings.Repeat("ş", 15), strings.Repeat("x", 128)} {
+	for _, p := range []string{strings.Repeat("ş", 7), strings.Repeat("x", 15)} {
 		if !validPassword(p) {
 			t.Fatal("valid password rejected")
 		}
@@ -44,9 +44,9 @@ func TestPasswordPolicyUsesCharactersAndBoundedInput(t *testing.T) {
 }
 
 func TestOperatorPasswordUsesSameHashWithSeparateMinimum(t *testing.T) {
-	password := "246813579"
+	password := "operator-only password 2026"
 	if _, err := HashPassword(password); err == nil {
-		t.Fatal("short operator password accepted by normal account policy")
+		t.Fatal("long operator password accepted by the 7–15 normal account policy")
 	}
 	encoded, err := HashOperatorPassword(password)
 	if err != nil || !strings.HasPrefix(encoded, "$argon2id$v=19$m=65536,t=3,p=4$") || !checkPassword(encoded, password) {
@@ -58,7 +58,7 @@ func TestOperatorPasswordUsesSameHashWithSeparateMinimum(t *testing.T) {
 		}
 	}
 	for _, password := range []string{strings.Repeat("ş", 8), strings.Repeat("x", 128)} {
-		if !validPasswordLength(password, 8) {
+		if !validPasswordLength(password, 8, 128) {
 			t.Fatal("valid operator password rejected")
 		}
 	}

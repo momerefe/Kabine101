@@ -42,11 +42,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	minimum := 15
+	minimum, maximum := auth.PasswordMinimum, auth.PasswordMaximum
 	if *username != "" {
-		minimum = 8
+		minimum, maximum = 8, 128
 	}
-	password, err := readPassword(minimum)
+	password, err := readPassword(minimum, maximum)
 	if err != nil {
 		return err
 	}
@@ -76,10 +76,10 @@ func run() error {
 	return nil
 }
 
-func readPassword(minimum int) ([]byte, error) {
+func readPassword(minimum, maximum int) ([]byte, error) {
 	fd := int(os.Stdin.Fd())
 	if term.IsTerminal(fd) {
-		fmt.Fprintf(os.Stderr, "New password (%d–128 characters): ", minimum)
+		fmt.Fprintf(os.Stderr, "New password (%d–%d characters): ", minimum, maximum)
 		value, err := term.ReadPassword(fd)
 		fmt.Fprintln(os.Stderr)
 		if err != nil {
